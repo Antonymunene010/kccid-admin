@@ -150,7 +150,7 @@ class SessionsScreen extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    session.userId.substring(0, 8),
+                    session.userId.length > 8 ? session.userId.substring(0, 8) : session.userId,
                     style: TextStyle(
                       fontSize: 11,
                       color: isDark

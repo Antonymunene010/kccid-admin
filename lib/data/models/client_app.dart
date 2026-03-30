@@ -33,9 +33,9 @@ class ClientApp {
 
   factory ClientApp.fromJson(Map<String, dynamic> json) {
     return ClientApp(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      clientId: json['client_id'] as String,
+      id: (json['id'] ?? json['client_id'] ?? '') as String,
+      name: (json['name'] ?? json['client_id'] ?? '') as String,
+      clientId: (json['client_id'] ?? json['id'] ?? '') as String,
       description: json['description'] as String?,
       redirectUris: (json['redirect_uris'] as List<dynamic>?)
               ?.map((e) => e as String)
@@ -47,14 +47,18 @@ class ClientApp {
           [],
       status: json['status'] as String? ?? 'active',
       environment: json['environment'] as String? ?? 'production',
-      activeUsers: json['active_users'] as int? ?? 0,
-      authRequestsToday: json['auth_requests_today'] as int? ?? 0,
+      activeUsers: (json['active_users'] ?? json['user_count'] ?? 0) as int,
+      authRequestsToday: (json['auth_requests_today'] ?? json['auth_requests_30d'] ?? 0) as int,
       failureRate: (json['failure_rate'] as num?)?.toDouble() ?? 0.0,
       lastUsedAt: json['last_used_at'] != null
-          ? DateTime.parse(json['last_used_at'] as String)
+          ? DateTime.tryParse(json['last_used_at'] as String)
           : null,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String) ?? DateTime.now()
+          : DateTime.now(),
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'] as String) ?? DateTime.now()
+          : DateTime.now(),
     );
   }
 

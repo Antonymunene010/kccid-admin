@@ -31,19 +31,23 @@ class User {
 
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
-      id: json['id'] as String,
+      id: (json['kcc_user_id'] ?? json['id'] ?? '') as String,
       email: json['email'] as String?,
       phone: json['phone'] as String?,
-      name: json['name'] as String?,
+      name: (json['display_name'] ?? json['name']) as String?,
       status: json['status'] as String? ?? 'active',
       emailVerified: json['email_verified'] as bool? ?? false,
       phoneVerified: json['phone_verified'] as bool? ?? false,
       mfaEnabled: json['mfa_enabled'] as bool? ?? false,
       lastLoginAt: json['last_login_at'] != null
-          ? DateTime.parse(json['last_login_at'] as String)
+          ? DateTime.tryParse(json['last_login_at'] as String)
           : null,
-      createdAt: DateTime.parse(json['created_at'] as String),
-      updatedAt: DateTime.parse(json['updated_at'] as String),
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'] as String) ?? DateTime.now()
+          : DateTime.now(),
+      updatedAt: json['updated_at'] != null
+          ? DateTime.tryParse(json['updated_at'] as String) ?? DateTime.now()
+          : DateTime.now(),
       identities: (json['identities'] as List<dynamic>?)
               ?.map((e) => AuthIdentity.fromJson(e as Map<String, dynamic>))
               .toList() ??
