@@ -58,21 +58,7 @@ class AuthService {
   }
 
   Future<AdminUser> signIn(String email, String password) async {
-    // Demo mode: allow login with demo credentials without API call
-    // This is for UI testing until admin endpoints are implemented
-    if (email == 'admin@kcc.com' && password == 'admin123') {
-      _currentUser = AdminUser(
-        id: 'demo-admin-001',
-        email: email,
-        name: 'Demo Admin',
-        roles: ['admin', 'super_admin'],
-      );
-      await _storage.write(key: _tokenKey, value: 'demo-token');
-      return _currentUser!;
-    }
-
-    // Real API login (when admin endpoints are available)
-    final response = await _apiClient.post('/kcc-id/admin/login', body: {
+    final response = await _apiClient.post('/kccid/v1/admin/login', body: {
       'email': email,
       'password': password,
     });
@@ -88,14 +74,14 @@ class AuthService {
   }
 
   Future<AdminUser> fetchCurrentUser() async {
-    final response = await _apiClient.get('/kcc-id/admin/me');
+    final response = await _apiClient.get('/kccid/v1/admin/me');
     _currentUser = AdminUser.fromJson(response['user'] as Map<String, dynamic>);
     return _currentUser!;
   }
 
   Future<void> signOut() async {
     try {
-      await _apiClient.post('/kcc-id/admin/logout');
+      await _apiClient.post('/kccid/v1/admin/logout');
     } catch (_) {}
 
     await _storage.delete(key: _tokenKey);

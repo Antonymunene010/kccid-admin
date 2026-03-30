@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/app_theme.dart';
-import '../config/app_config.dart';
 import '../data/providers/auth_provider.dart';
 import '../services/api_client.dart';
 
@@ -244,66 +243,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                 ),
               ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: _isLoading ? null : _fillDemoCredentials,
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: const Text(
-                  'Use Demo Credentials',
-                  style: TextStyle(fontSize: 14),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppTheme.info.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Demo Credentials:',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Email: ${AppConfig.demoEmail}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-                      ),
-                    ),
-                    Text(
-                      'Password: ${AppConfig.demoPassword}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
             ],
           ),
         ),
       ),
     );
-  }
-
-  void _fillDemoCredentials() {
-    setState(() {
-      _emailController.text = AppConfig.demoEmail;
-      _passwordController.text = AppConfig.demoPassword;
-    });
   }
 }

@@ -8,8 +8,4 @@ class AppConfig {
       defaultValue: 'https://kccid-production.up.railway.app',
     );
   }
-
-  // Demo credentials for testing (remove in production)
-  static const String demoEmail = 'admin@kcc.com';
-  static const String demoPassword = 'admin123';
 }

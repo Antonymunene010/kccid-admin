@@ -47,33 +47,32 @@ class AuditService {
     }
 
     final response = await _apiClient.get(
-      '/kcc-id/admin/audit-logs',
+      '/kccid/v1/admin/audit-logs',
       queryParams: queryParams,
     );
 
-    final data = response['data'] as List<dynamic>;
-    final meta = response['meta'] as Map<String, dynamic>? ?? {};
+    final data = response['logs'] as List<dynamic>;
 
     return PaginatedResponse(
       data: data
           .map((e) => AuditLog.fromJson(e as Map<String, dynamic>))
           .toList(),
-      total: meta['total'] as int? ?? data.length,
-      page: meta['current_page'] as int? ?? page,
-      perPage: meta['per_page'] as int? ?? perPage,
-      lastPage: meta['last_page'] as int? ?? 1,
+      total: response['total'] as int? ?? data.length,
+      page: response['page'] as int? ?? page,
+      perPage: response['per_page'] as int? ?? perPage,
+      lastPage: response['total_pages'] as int? ?? 1,
     );
   }
 
   Future<AuditLog> getAuditLog(String id) async {
-    final response = await _apiClient.get('/kcc-id/admin/audit-logs/$id');
-    return AuditLog.fromJson(response['data'] as Map<String, dynamic>);
+    final response = await _apiClient.get('/kccid/v1/admin/audit-logs/$id');
+    return AuditLog.fromJson(response['log'] as Map<String, dynamic>);
   }
 
   Future<List<String>> getAvailableActions() async {
     final response =
-        await _apiClient.get('/kcc-id/admin/audit-logs/actions');
-    final data = response['data'] as List<dynamic>;
+        await _apiClient.get('/kccid/v1/admin/audit-logs/actions');
+    final data = response['actions'] as List<dynamic>;
     return data.map((e) => e as String).toList();
   }
 }

@@ -31,47 +31,46 @@ class SecurityService {
     }
 
     final response = await _apiClient.get(
-      '/kcc-id/admin/security/alerts',
+      '/kccid/v1/admin/security/alerts',
       queryParams: queryParams,
     );
 
-    final data = response['data'] as List<dynamic>;
-    final meta = response['meta'] as Map<String, dynamic>? ?? {};
+    final data = response['alerts'] as List<dynamic>;
 
     return PaginatedResponse(
       data: data
           .map((e) => SecurityAlert.fromJson(e as Map<String, dynamic>))
           .toList(),
-      total: meta['total'] as int? ?? data.length,
-      page: meta['current_page'] as int? ?? page,
-      perPage: meta['per_page'] as int? ?? perPage,
-      lastPage: meta['last_page'] as int? ?? 1,
+      total: response['total'] as int? ?? data.length,
+      page: response['page'] as int? ?? page,
+      perPage: response['per_page'] as int? ?? perPage,
+      lastPage: response['total_pages'] as int? ?? 1,
     );
   }
 
   Future<void> resolveAlert(String id, {String? notes}) async {
-    await _apiClient.post('/kcc-id/admin/security/alerts/$id/resolve', body: {
+    await _apiClient.post('/kccid/v1/admin/security/alerts/$id/resolve', body: {
       if (notes != null) 'notes': notes,
     });
   }
 
   Future<Map<String, dynamic>> getSecurityMetrics() async {
     final response =
-        await _apiClient.get('/kcc-id/admin/security/metrics');
-    return response['data'] as Map<String, dynamic>;
+        await _apiClient.get('/kccid/v1/admin/security/metrics');
+    return response as Map<String, dynamic>;
   }
 
   Future<List<Map<String, dynamic>>> getSuspiciousIps({int limit = 20}) async {
     final response = await _apiClient.get(
-      '/kcc-id/admin/security/suspicious-ips',
+      '/kccid/v1/admin/security/suspicious-ips',
       queryParams: {'limit': limit.toString()},
     );
-    final data = response['data'] as List<dynamic>;
+    final data = response['ips'] as List<dynamic>;
     return data.map((e) => e as Map<String, dynamic>).toList();
   }
 
   Future<void> blockIp(String ip, {String? reason, int? durationHours}) async {
-    await _apiClient.post('/kcc-id/admin/security/block-ip', body: {
+    await _apiClient.post('/kccid/v1/admin/security/block-ip', body: {
       'ip': ip,
       if (reason != null) 'reason': reason,
       if (durationHours != null) 'duration_hours': durationHours,
@@ -79,14 +78,14 @@ class SecurityService {
   }
 
   Future<void> unblockIp(String ip) async {
-    await _apiClient.post('/kcc-id/admin/security/unblock-ip', body: {
+    await _apiClient.post('/kccid/v1/admin/security/unblock-ip', body: {
       'ip': ip,
     });
   }
 
   Future<List<Map<String, dynamic>>> getBlockedIps() async {
-    final response = await _apiClient.get('/kcc-id/admin/security/blocked-ips');
-    final data = response['data'] as List<dynamic>;
+    final response = await _apiClient.get('/kccid/v1/admin/security/blocked-ips');
+    final data = response['ips'] as List<dynamic>;
     return data.map((e) => e as Map<String, dynamic>).toList();
   }
 }

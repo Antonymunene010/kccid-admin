@@ -97,6 +97,7 @@ class FilterDropdown extends StatelessWidget {
       width: width,
       child: DropdownButtonFormField<String>(
         value: value,
+        isExpanded: true,
         decoration: InputDecoration(
           labelText: label,
           contentPadding: const EdgeInsets.symmetric(
@@ -109,13 +110,20 @@ class FilterDropdown extends StatelessWidget {
             value: null,
             child: Text(
               'All',
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color:
                     isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
               ),
             ),
           ),
-          ...items,
+          ...items.map((item) => DropdownMenuItem<String>(
+            value: item.value,
+            child: Text(
+              (item.child as Text).data ?? '',
+              overflow: TextOverflow.ellipsis,
+            ),
+          )),
         ],
         onChanged: onChanged,
       ),
