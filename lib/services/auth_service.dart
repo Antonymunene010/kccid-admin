@@ -58,6 +58,20 @@ class AuthService {
   }
 
   Future<AdminUser> signIn(String email, String password) async {
+    // Demo mode: allow login with demo credentials without API call
+    // This is for UI testing until admin endpoints are implemented
+    if (email == 'admin@kcc.com' && password == 'admin123') {
+      _currentUser = AdminUser(
+        id: 'demo-admin-001',
+        email: email,
+        name: 'Demo Admin',
+        roles: ['admin', 'super_admin'],
+      );
+      await _storage.write(key: _tokenKey, value: 'demo-token');
+      return _currentUser!;
+    }
+
+    // Real API login (when admin endpoints are available)
     final response = await _apiClient.post('/kcc-id/admin/login', body: {
       'email': email,
       'password': password,
