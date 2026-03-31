@@ -28,12 +28,12 @@ class AuthNotifier extends StateNotifier<AsyncValue<AdminUser?>> {
   }
 
   Future<void> signIn(String email, String password) async {
-    state = const AsyncValue.loading();
     try {
       final user = await _authService.signIn(email, password);
       state = AsyncValue.data(user);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (e) {
+      // Do not set error state because it forces a top-level unmount of the login screen
+      // Let the LoginScreen handle the ApiException locally.
       rethrow;
     }
   }
