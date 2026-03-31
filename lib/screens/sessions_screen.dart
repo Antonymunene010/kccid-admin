@@ -4,50 +4,174 @@ import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/models/models.dart';
+import '../services/api_client.dart';
+
+final sessionsProvider = FutureProvider<SessionsData>((ref) async {
+  final apiClient = ApiClient();
+  const endpoints = [
+    '/kccid/v1/admin/sessions',
+    '/kcc-id/v1/admin/sessions',
+  ];
+
+  ApiException? lastException;
+
+  for (final endpoint in endpoints) {
+    try {
+      final response = await apiClient.get(endpoint);
+      return SessionsData.fromJson(response);
+    } on ApiException catch (e) {
+      lastException = e;
+      if (e.statusCode != 404) {
+        rethrow;
+      }
+    }
+  }
+
+  return SessionsData.unavailable(
+    lastException?.statusCode == 404
+        ? 'Session monitoring is not available on the current backend deployment yet.'
+        : 'Session data is not available right now. Please try again later.',
+  );
+});
+
+class SessionsData {
+  final int activeSessions;
+  final int uniqueDevices;
+  final int avgSessionDuration;
+  final int sessionsRevokedToday;
+  final List<UserSession> sessions;
+  final String? notice;
+
+  SessionsData({
+    required this.activeSessions,
+    required this.uniqueDevices,
+    required this.avgSessionDuration,
+    required this.sessionsRevokedToday,
+    required this.sessions,
+    this.notice,
+  });
+
+  factory SessionsData.fromJson(Map<String, dynamic> json) {
+    final sessionsList = (json['sessions'] as List<dynamic>?)
+            ?.map((e) => UserSession.fromJson(e as Map<String, dynamic>))
+            .toList() ??
+        [];
+    return SessionsData(
+      activeSessions: json['active_sessions'] as int? ?? 0,
+      uniqueDevices: json['unique_devices'] as int? ?? 0,
+      avgSessionDuration: json['avg_session_duration'] as int? ?? 0,
+      sessionsRevokedToday: json['sessions_revoked_today'] as int? ?? 0,
+      sessions: sessionsList,
+    );
+  }
+
+  factory SessionsData.unavailable(String notice) {
+    return SessionsData(
+      activeSessions: 0,
+      uniqueDevices: 0,
+      avgSessionDuration: 0,
+      sessionsRevokedToday: 0,
+      sessions: const [],
+      notice: notice,
+    );
+  }
+}
 
 class SessionsScreen extends ConsumerWidget {
   const SessionsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildMetricsRow(context),
-          const SizedBox(height: 24),
-          _buildSessionsTable(context),
-        ],
+    final sessionsAsync = ref.watch(sessionsProvider);
+
+    return sessionsAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, stack) => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text('Error: $error'),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () => ref.invalidate(sessionsProvider),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+      data: (data) => SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (data.notice != null) ...[
+              _buildNoticeCard(context, data.notice!),
+              const SizedBox(height: 24),
+            ],
+            _buildMetricsRow(context, data),
+            const SizedBox(height: 24),
+            _buildSessionsTable(context, ref, data.sessions),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildMetricsRow(BuildContext context) {
+  Widget _buildNoticeCard(BuildContext context, String notice) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.info_outline,
+              color: AppTheme.warning,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                notice,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isDark
+                      ? AppTheme.darkTextSecondary
+                      : AppTheme.textSecondary,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMetricsRow(BuildContext context, SessionsData data) {
     return KpiCardGrid(
       children: [
         KpiCard(
           title: 'Active Sessions',
-          value: '12,458',
+          value: _formatNumber(data.activeSessions),
           icon: Icons.devices,
           iconColor: AppTheme.success,
-          trend: 5.2,
         ),
         KpiCard(
           title: 'Unique Devices',
-          value: '8,234',
+          value: _formatNumber(data.uniqueDevices),
           icon: Icons.phone_android,
           iconColor: AppTheme.primaryBlue,
         ),
         KpiCard(
           title: 'Avg Session Duration',
-          value: '24m',
+          value: '${data.avgSessionDuration}m',
           icon: Icons.timer,
           iconColor: AppTheme.info,
         ),
         KpiCard(
           title: 'Sessions Revoked Today',
-          value: '156',
+          value: _formatNumber(data.sessionsRevokedToday),
           icon: Icons.logout,
           iconColor: AppTheme.warning,
         ),
@@ -55,74 +179,38 @@ class SessionsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSessionsTable(BuildContext context) {
+  String _formatNumber(int number) {
+    if (number >= 1000) {
+      return '${(number / 1000).toStringAsFixed(1)}k';
+    }
+    return number.toString();
+  }
+
+  Widget _buildSessionsTable(BuildContext context, WidgetRef ref, List<UserSession> sessions) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
-    final mockSessions = [
-      UserSession(
-        id: '1',
-        userId: 'user-1',
-        userEmail: 'john@example.com',
-        clientName: 'BigK Wallet',
-        ipAddress: '192.168.1.100',
-        browser: 'Chrome',
-        os: 'Windows 11',
-        device: 'Desktop',
-        region: 'United States',
-        isActive: true,
-        lastActivityAt: DateTime.now().subtract(const Duration(minutes: 5)),
-        createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-      UserSession(
-        id: '2',
-        userId: 'user-2',
-        userEmail: 'jane@example.com',
-        clientName: 'PlenorHub',
-        ipAddress: '10.0.0.50',
-        browser: 'Safari',
-        os: 'macOS',
-        device: 'Desktop',
-        region: 'Canada',
-        isActive: true,
-        lastActivityAt: DateTime.now().subtract(const Duration(minutes: 15)),
-        createdAt: DateTime.now().subtract(const Duration(hours: 5)),
-      ),
-      UserSession(
-        id: '3',
-        userId: 'user-3',
-        userEmail: 'bob@example.com',
-        clientName: 'BigK Admin',
-        ipAddress: '172.16.0.25',
-        browser: 'Firefox',
-        os: 'Ubuntu',
-        device: 'Desktop',
-        region: 'Germany',
-        isActive: true,
-        lastActivityAt: DateTime.now().subtract(const Duration(hours: 1)),
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-      UserSession(
-        id: '4',
-        userId: 'user-4',
-        userEmail: 'alice@example.com',
-        clientName: 'BigK Wallet',
-        ipAddress: '192.168.2.50',
-        browser: 'Chrome',
-        os: 'Android 14',
-        device: 'Mobile',
-        region: 'Japan',
-        isActive: false,
-        lastActivityAt: DateTime.now().subtract(const Duration(days: 2)),
-        createdAt: DateTime.now().subtract(const Duration(days: 7)),
-        expiresAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-    ];
+    if (sessions.isEmpty) {
+      return DataTableCard(
+        title: 'Active Sessions',
+        subtitle: 'No active sessions',
+        onRefresh: () => ref.invalidate(sessionsProvider),
+        columns: const [
+          DataColumn(label: Text('User')),
+          DataColumn(label: Text('Client App')),
+          DataColumn(label: Text('Device')),
+          DataColumn(label: Text('Location')),
+          DataColumn(label: Text('Last Activity')),
+          DataColumn(label: Text('Status')),
+        ],
+        rows: const [],
+      );
+    }
 
     return DataTableCard(
       title: 'Active Sessions',
-      subtitle: '${mockSessions.length} sessions',
-      onRefresh: () {},
+      subtitle: '${sessions.length} sessions',
+      onRefresh: () => ref.invalidate(sessionsProvider),
       columns: const [
         DataColumn(label: Text('User')),
         DataColumn(label: Text('Client App')),
@@ -132,7 +220,7 @@ class SessionsScreen extends ConsumerWidget {
         DataColumn(label: Text('Status')),
         DataColumn(label: Text('Actions')),
       ],
-      rows: mockSessions.map((session) {
+      rows: sessions.map((session) {
         return DataRow(
           cells: [
             DataCell(

@@ -5,6 +5,7 @@ class AuditLog {
   final String? actorEmail;
   final String? targetType;
   final String? targetId;
+  final String? targetLabel;
   final String? clientId;
   final String? ipAddress;
   final String? userAgent;
@@ -21,6 +22,7 @@ class AuditLog {
     this.actorEmail,
     this.targetType,
     this.targetId,
+    this.targetLabel,
     this.clientId,
     this.ipAddress,
     this.userAgent,
@@ -39,6 +41,7 @@ class AuditLog {
       actorEmail: json['actor_email'] as String?,
       targetType: json['target_type'] as String?,
       targetId: json['target_id'] as String?,
+      targetLabel: json['target_label'] as String?,
       clientId: json['client_id'] as String?,
       ipAddress: json['ip_address'] as String?,
       userAgent: json['user_agent'] as String?,
@@ -58,6 +61,7 @@ class AuditLog {
       'actor_email': actorEmail,
       'target_type': targetType,
       'target_id': targetId,
+      'target_label': targetLabel,
       'client_id': clientId,
       'ip_address': ipAddress,
       'user_agent': userAgent,
@@ -107,4 +111,6 @@ class AuditLog {
   }
 
   String get actorDisplay => actorEmail ?? actorId ?? 'System';
+
+  String get targetDisplay => targetLabel ?? targetId ?? targetType ?? '-';
 }

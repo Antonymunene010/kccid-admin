@@ -20,6 +20,7 @@ class Sidebar extends StatelessWidget {
   final ValueChanged<int> onItemSelected;
   final bool isCollapsed;
   final VoidCallback onToggleCollapse;
+  final List<String>? itemTitles;
 
   const Sidebar({
     super.key,
@@ -27,6 +28,7 @@ class Sidebar extends StatelessWidget {
     required this.onItemSelected,
     this.isCollapsed = false,
     required this.onToggleCollapse,
+    this.itemTitles,
   });
 
   static const List<SidebarItem> items = [
@@ -184,6 +186,9 @@ class Sidebar extends StatelessWidget {
   Widget _buildNavItem(BuildContext context, int index, bool isDark) {
     final item = items[index];
     final isSelected = selectedIndex == index;
+    final title = itemTitles != null && itemTitles!.length > index
+        ? itemTitles![index]
+        : item.title;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
@@ -227,7 +232,7 @@ class Sidebar extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      item.title,
+                      title,
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight:

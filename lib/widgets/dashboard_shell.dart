@@ -8,6 +8,7 @@ class DashboardShell extends StatefulWidget {
   final String title;
   final int selectedIndex;
   final ValueChanged<int> onNavigate;
+  final List<String>? navigationLabels;
   final AdminUser? user;
   final VoidCallback onSignOut;
   final ValueChanged<bool> onThemeToggle;
@@ -20,6 +21,7 @@ class DashboardShell extends StatefulWidget {
     required this.title,
     required this.selectedIndex,
     required this.onNavigate,
+    this.navigationLabels,
     this.user,
     required this.onSignOut,
     required this.onThemeToggle,
@@ -42,6 +44,7 @@ class _DashboardShellState extends State<DashboardShell> {
           Sidebar(
             selectedIndex: widget.selectedIndex,
             onItemSelected: widget.onNavigate,
+            itemTitles: widget.navigationLabels,
             isCollapsed: _isSidebarCollapsed,
             onToggleCollapse: () {
               setState(() {

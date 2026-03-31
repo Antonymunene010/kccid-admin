@@ -180,14 +180,6 @@ class UserDetailScreen extends ConsumerWidget {
                 verified: user.phoneVerified),
             _buildInfoRow('Name', user.name ?? 'Not set', isDark),
             _buildInfoRow(
-              'MFA',
-              user.mfaEnabled ? 'Enabled' : 'Disabled',
-              isDark,
-              badge: user.mfaEnabled
-                  ? StatusBadge.success('Enabled')
-                  : const StatusBadge(label: 'Disabled'),
-            ),
-            _buildInfoRow(
               'Last Login',
               user.lastLoginAt != null
                   ? dateFormat.format(user.lastLoginAt!)

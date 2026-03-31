@@ -4,56 +4,83 @@ import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
+import '../data/models/models.dart';
+import '../services/audit_service.dart';
+
+final authenticationFailureReasonsProvider =
+    FutureProvider.autoDispose<List<MapEntry<String, int>>>((ref) async {
+  final response = await AuditService().getAuditLogs(perPage: 100, success: false);
+  final grouped = <String, int>{};
+
+  for (final log in response.data) {
+    final reason = log.errorMessage ?? 'Authentication failed';
+    grouped.update(reason, (value) => value + 1, ifAbsent: () => 1);
+  }
+
+  final sorted = grouped.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+
+  return sorted.take(6).toList();
+});
 
 class AuthenticationScreen extends ConsumerWidget {
   const AuthenticationScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final statsAsync = ref.watch(dashboardStatsProvider);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildMetricsRow(context),
+          statsAsync.when(
+            data: (stats) => _buildMetricsRow(context, stats),
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text('Error: $e')),
+          ),
           const SizedBox(height: 24),
           _buildChartsRow(context, ref),
           const SizedBox(height: 24),
-          _buildFailureReasonsSection(context),
+          _buildFailureReasonsSection(context, ref),
         ],
       ),
     );
   }
 
-  Widget _buildMetricsRow(BuildContext context) {
+  Widget _buildMetricsRow(BuildContext context, DashboardStats stats) {
+    final totalAuthRequests = stats.successfulLogins + stats.failedLogins;
+    final successRate = totalAuthRequests == 0
+        ? 0.0
+        : (stats.successfulLogins / totalAuthRequests) * 100;
+
     return KpiCardGrid(
       children: [
         KpiCard(
           title: 'Total Auth Requests',
-          value: '45,892',
+          value: totalAuthRequests.toString(),
           subtitle: 'Last 24 hours',
           icon: Icons.login,
           iconColor: AppTheme.primaryBlue,
-          trend: 12.5,
         ),
         KpiCard(
           title: 'Success Rate',
-          value: '98.2%',
+          value: '${successRate.toStringAsFixed(1)}%',
           icon: Icons.check_circle,
           iconColor: AppTheme.success,
-          trend: 0.5,
         ),
         KpiCard(
-          title: 'Avg Response Time',
-          value: '124ms',
-          icon: Icons.speed,
+          title: 'Failed Requests',
+          value: stats.failedLogins.toString(),
+          subtitle: 'Last 24 hours',
+          icon: Icons.error_outline,
           iconColor: AppTheme.info,
-          trend: -8.3,
         ),
         KpiCard(
           title: 'Token Issuance',
-          value: '42,156',
-          subtitle: 'Access + Refresh',
+          value: stats.successfulLogins.toString(),
+          subtitle: 'Successful token events',
           icon: Icons.key,
           iconColor: AppTheme.warning,
         ),
@@ -70,62 +97,67 @@ class AuthenticationScreen extends ConsumerWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 2, child: _buildAuthTrendChart(context)),
+              Expanded(flex: 2, child: _buildAuthTrendChart(context, ref)),
               const SizedBox(width: 24),
-              Expanded(child: _buildAuthByProviderChart(context)),
+              Expanded(child: _buildAuthByProviderChart(context, ref)),
             ],
           );
         }
 
         return Column(
           children: [
-            _buildAuthTrendChart(context),
+            _buildAuthTrendChart(context, ref),
             const SizedBox(height: 24),
-            _buildAuthByProviderChart(context),
+            _buildAuthByProviderChart(context, ref),
           ],
         );
       },
     );
   }
 
-  Widget _buildAuthTrendChart(BuildContext context) {
-    final successData = <FlSpot>[
-      const FlSpot(0, 1200),
-      const FlSpot(1, 1350),
-      const FlSpot(2, 1100),
-      const FlSpot(3, 1450),
-      const FlSpot(4, 1600),
-      const FlSpot(5, 1400),
-      const FlSpot(6, 1550),
-    ];
+  Widget _buildAuthTrendChart(BuildContext context, WidgetRef ref) {
+    final trendsAsync = ref.watch(loginTrendsProvider(7));
 
-    final failureData = <FlSpot>[
-      const FlSpot(0, 50),
-      const FlSpot(1, 45),
-      const FlSpot(2, 60),
-      const FlSpot(3, 35),
-      const FlSpot(4, 40),
-      const FlSpot(5, 55),
-      const FlSpot(6, 30),
-    ];
+    return trendsAsync.when(
+      data: (trends) {
+        final successData = <FlSpot>[];
+        final failureData = <FlSpot>[];
+        final labels = <String>[];
 
-    final labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        for (var i = 0; i < trends.length; i++) {
+          successData.add(FlSpot(i.toDouble(), trends[i].successful.toDouble()));
+          failureData.add(FlSpot(i.toDouble(), trends[i].failed.toDouble()));
+          labels.add(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i % 7]);
+        }
 
-    return ChartCard(
-      title: 'Authentication Requests',
-      subtitle: 'Last 7 days',
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _buildLegendItem('Success', AppTheme.success),
-          const SizedBox(width: 16),
-          _buildLegendItem('Failed', AppTheme.error),
-        ],
+        return ChartCard(
+          title: 'Authentication Requests',
+          subtitle: 'Last 7 days',
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildLegendItem('Success', AppTheme.success),
+              const SizedBox(width: 16),
+              _buildLegendItem('Failed', AppTheme.error),
+            ],
+          ),
+          chart: LoginTrendChart(
+            successData: successData,
+            failureData: failureData,
+            labels: labels,
+          ),
+        );
+      },
+      loading: () => const ChartCard(
+        title: 'Authentication Requests',
+        subtitle: 'Last 7 days',
+        chart: Center(child: CircularProgressIndicator()),
+        isLoading: true,
       ),
-      chart: LoginTrendChart(
-        successData: successData,
-        failureData: failureData,
-        labels: labels,
+      error: (e, _) => ChartCard(
+        title: 'Authentication Requests',
+        subtitle: 'Last 7 days',
+        chart: Center(child: Text('Error: $e')),
       ),
     );
   }
@@ -148,84 +180,69 @@ class AuthenticationScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAuthByProviderChart(BuildContext context) {
-    final sections = [
-      PieChartSectionData(
-        value: 45,
-        title: '45%',
-        color: AppTheme.primaryBlue,
-        radius: 40,
-        titleStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: 30,
-        title: '30%',
-        color: AppTheme.success,
-        radius: 40,
-        titleStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: 15,
-        title: '15%',
-        color: AppTheme.warning,
-        radius: 40,
-        titleStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-      PieChartSectionData(
-        value: 10,
-        title: '10%',
-        color: AppTheme.info,
-        radius: 40,
-        titleStyle: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.bold,
-          color: Colors.white,
-        ),
-      ),
-    ];
+  Widget _buildAuthByProviderChart(BuildContext context, WidgetRef ref) {
+    final distributionAsync = ref.watch(providerDistributionProvider);
 
-    return ChartCard(
-      title: 'Auth by Provider',
-      trailing: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildLegendItem('Email/Password', AppTheme.primaryBlue),
-          const SizedBox(height: 4),
-          _buildLegendItem('Google', AppTheme.success),
-          const SizedBox(height: 4),
-          _buildLegendItem('Apple', AppTheme.warning),
-          const SizedBox(height: 4),
-          _buildLegendItem('Shuyi', AppTheme.info),
-        ],
+    return distributionAsync.when(
+      data: (distribution) {
+        final colors = [
+          AppTheme.primaryBlue,
+          AppTheme.success,
+          AppTheme.warning,
+          AppTheme.info,
+          AppTheme.error,
+        ];
+
+        final sections = distribution.asMap().entries.map((entry) {
+          final item = entry.value;
+          return PieChartSectionData(
+            value: item.percentage,
+            title: '${item.percentage.toStringAsFixed(0)}%',
+            color: colors[entry.key % colors.length],
+            radius: 40,
+            titleStyle: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: Colors.white,
+            ),
+          );
+        }).toList();
+
+        return ChartCard(
+          title: 'Auth by Provider',
+          trailing: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: distribution.asMap().entries.map((entry) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: _buildLegendItem(
+                  entry.value.providerLabel,
+                  colors[entry.key % colors.length],
+                ),
+              );
+            }).toList(),
+          ),
+          chart: ProviderDistributionChart(sections: sections),
+          height: 250,
+        );
+      },
+      loading: () => const ChartCard(
+        title: 'Auth by Provider',
+        chart: Center(child: CircularProgressIndicator()),
+        height: 250,
+        isLoading: true,
       ),
-      chart: ProviderDistributionChart(sections: sections),
-      height: 250,
+      error: (e, _) => ChartCard(
+        title: 'Auth by Provider',
+        chart: Center(child: Text('Error: $e')),
+        height: 250,
+      ),
     );
   }
 
-  Widget _buildFailureReasonsSection(BuildContext context) {
+  Widget _buildFailureReasonsSection(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final failureReasons = [
-      {'reason': 'Invalid credentials', 'count': 1245, 'percentage': 45.2},
-      {'reason': 'Expired token', 'count': 856, 'percentage': 31.1},
-      {'reason': 'Account locked', 'count': 324, 'percentage': 11.8},
-      {'reason': 'MFA failure', 'count': 198, 'percentage': 7.2},
-      {'reason': 'Invalid redirect URI', 'count': 89, 'percentage': 3.2},
-      {'reason': 'Other', 'count': 42, 'percentage': 1.5},
-    ];
+    final failureReasonsAsync = ref.watch(authenticationFailureReasonsProvider);
 
     return Card(
       child: Padding(
@@ -251,12 +268,43 @@ class AuthenticationScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 20),
-            ...failureReasons.map((reason) => _buildFailureReasonItem(
-                  context,
-                  reason['reason'] as String,
-                  reason['count'] as int,
-                  reason['percentage'] as double,
-                )),
+            failureReasonsAsync.when(
+              data: (reasons) {
+                final total = reasons.fold<int>(0, (sum, item) => sum + item.value);
+                if (reasons.isEmpty || total == 0) {
+                  return Text(
+                    'No failed authentication events found.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: isDark
+                          ? AppTheme.darkTextSecondary
+                          : AppTheme.textSecondary,
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: reasons
+                      .map((reason) => _buildFailureReasonItem(
+                            context,
+                            reason.key,
+                            reason.value,
+                            (reason.value / total) * 100,
+                          ))
+                      .toList(),
+                );
+              },
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (e, _) => Text(
+                'Error: $e',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isDark
+                      ? AppTheme.darkTextSecondary
+                      : AppTheme.textSecondary,
+                ),
+              ),
+            ),
           ],
         ),
       ),

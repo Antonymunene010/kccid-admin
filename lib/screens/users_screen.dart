@@ -108,7 +108,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           DataColumn(label: Text('User')),
           DataColumn(label: Text('Status')),
           DataColumn(label: Text('Provider')),
-          DataColumn(label: Text('MFA')),
           DataColumn(label: Text('Last Login')),
           DataColumn(label: Text('Created')),
           DataColumn(label: Text('Actions')),
@@ -175,11 +174,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                           .map((i) => StatusBadge.info(i.providerLabel, small: true))
                           .toList(),
                 ),
-              ),
-              DataCell(
-                user.mfaEnabled
-                    ? StatusBadge.success('Enabled', icon: Icons.check, small: true)
-                    : StatusBadge(label: 'Disabled', small: true),
               ),
               DataCell(
                 Text(

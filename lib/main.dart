@@ -61,16 +61,35 @@ class _AppShellState extends ConsumerState<_AppShell> {
   bool _isAuthenticated = false;
   AdminUser? _currentUser;
 
-  final List<String> _pageTitles = [
-    'Dashboard',
-    'Users',
-    'Client Apps',
-    'Authentication',
-    'Sessions',
-    'Security',
-    'Audit Logs',
-    'Settings',
-  ];
+  List<String> _pageTitles(String languageCode) {
+    if (languageCode == 'zh') {
+      return const [
+        '仪表盘',
+        '用户',
+        '客户端应用',
+        '认证',
+        '会话',
+        '安全',
+        '审计日志',
+        '设置',
+      ];
+    }
+
+    return const [
+      'Dashboard',
+      'Users',
+      'Client Apps',
+      'Authentication',
+      'Sessions',
+      'Security',
+      'Audit Logs',
+      'Settings',
+    ];
+  }
+
+  String _userDetailsTitle(String languageCode) {
+    return languageCode == 'zh' ? '用户详情' : 'User Details';
+  }
 
   @override
   void initState() {
@@ -112,9 +131,17 @@ class _AppShellState extends ConsumerState<_AppShell> {
       return LoginScreen(onLoginSuccess: _handleLoginSuccess);
     }
 
+    final settingsState = ref.watch(settingsProvider);
+    final languageCode =
+        settingsState.settings['default_language'] as String? ?? 'en';
+    final pageTitles = _pageTitles(languageCode);
+
     return DashboardShell(
-      title: _selectedUserId != null ? 'User Details' : _pageTitles[_selectedIndex],
+      title: _selectedUserId != null
+          ? _userDetailsTitle(languageCode)
+          : pageTitles[_selectedIndex],
       selectedIndex: _selectedIndex,
+      navigationLabels: pageTitles,
       onNavigate: (index) {
         setState(() {
           _selectedIndex = index;

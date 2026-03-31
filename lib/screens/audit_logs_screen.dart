@@ -163,7 +163,9 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                     ),
                     if (log.actorId != null)
                       Text(
-                        log.actorId!.substring(0, 8),
+                        log.actorId!.length > 8
+                            ? '${log.actorId!.substring(0, 8)}...'
+                            : log.actorId!,
                         style: TextStyle(
                           fontSize: 11,
                           color: isDark
@@ -181,7 +183,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            log.targetType!,
+                            log.targetDisplay,
                             style: TextStyle(
                               fontSize: 13,
                               color: isDark
@@ -191,7 +193,9 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                           ),
                           if (log.targetId != null)
                             Text(
-                              log.targetId!.substring(0, 8),
+                              log.targetId!.length > 8
+                                  ? log.targetId!.substring(0, 8)
+                                  : log.targetId!,
                               style: TextStyle(
                                 fontSize: 11,
                                 color: isDark

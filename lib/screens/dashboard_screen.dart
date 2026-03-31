@@ -6,6 +6,65 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
+import '../services/audit_service.dart';
+
+final recentActivityProvider =
+    FutureProvider.autoDispose<List<ActivityItem>>((ref) async {
+  final response = await AuditService().getAuditLogs(perPage: 5);
+
+  return response.data.map((log) {
+    return ActivityItem(
+      title: log.actionLabel,
+      subtitle: log.actorDisplay,
+      description: log.targetDisplay != '-'
+          ? log.targetDisplay
+          : (log.errorMessage ?? log.ipAddress),
+      timestamp: log.createdAt,
+      icon: _activityIconForAction(log.action),
+      iconColor: _activityColorForAction(log.action, log.success),
+      success: log.success,
+    );
+  }).toList();
+});
+
+IconData _activityIconForAction(String action) {
+  switch (action) {
+    case 'login':
+      return Icons.login;
+    case 'logout':
+      return Icons.logout;
+    case 'register':
+      return Icons.person_add;
+    case 'session_revoke':
+      return Icons.devices_other;
+    case 'user_suspend':
+      return Icons.block;
+    case 'password_reset':
+    case 'password_change':
+      return Icons.lock_reset;
+    default:
+      return Icons.history;
+  }
+}
+
+Color _activityColorForAction(String action, bool success) {
+  if (!success) {
+    return AppTheme.error;
+  }
+
+  switch (action) {
+    case 'register':
+      return AppTheme.success;
+    case 'login':
+    case 'logout':
+      return AppTheme.primaryBlue;
+    case 'password_reset':
+    case 'password_change':
+      return AppTheme.warning;
+    default:
+      return AppTheme.info;
+  }
+}
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -44,7 +103,6 @@ class DashboardScreen extends ConsumerWidget {
           subtitle: '+${stats.newUsersThisWeek} this week',
           icon: Icons.people,
           iconColor: AppTheme.primaryBlue,
-          trend: 12.5,
         ),
         KpiCard(
           title: 'Active Today',
@@ -52,7 +110,6 @@ class DashboardScreen extends ConsumerWidget {
           subtitle: '${stats.activeUsers7Days} in 7 days',
           icon: Icons.trending_up,
           iconColor: AppTheme.success,
-          trend: 8.2,
         ),
         KpiCard(
           title: 'Successful Logins',
@@ -67,7 +124,6 @@ class DashboardScreen extends ConsumerWidget {
           subtitle: 'Last 24 hours',
           icon: Icons.error_outline,
           iconColor: AppTheme.error,
-          trend: -5.3,
         ),
         KpiCard(
           title: 'Active Sessions',
@@ -80,13 +136,6 @@ class DashboardScreen extends ConsumerWidget {
           value: numberFormat.format(stats.connectedApps),
           icon: Icons.apps,
           iconColor: AppTheme.warning,
-        ),
-        KpiCard(
-          title: 'MFA Enabled',
-          value: numberFormat.format(stats.mfaEnabledUsers),
-          subtitle: '${stats.mfaAdoptionRate.toStringAsFixed(1)}% adoption',
-          icon: Icons.security,
-          iconColor: AppTheme.success,
         ),
         KpiCard(
           title: 'System Uptime',
@@ -417,49 +466,23 @@ class DashboardScreen extends ConsumerWidget {
   }
 
   Widget _buildRecentActivity(BuildContext context, WidgetRef ref) {
-    return ActivityList(
-      title: 'Recent Activity',
-      items: [
-        ActivityItem(
-          title: 'New user registered',
-          subtitle: 'user@example.com',
-          timestamp: DateTime.now().subtract(const Duration(minutes: 5)),
-          icon: Icons.person_add,
-          iconColor: AppTheme.success,
-        ),
-        ActivityItem(
-          title: 'Failed login attempt',
-          subtitle: 'admin@company.com',
-          description: 'Invalid password',
-          timestamp: DateTime.now().subtract(const Duration(minutes: 15)),
-          icon: Icons.warning,
-          iconColor: AppTheme.warning,
-          success: false,
-        ),
-        ActivityItem(
-          title: 'Client app created',
-          subtitle: 'Mobile App v2',
-          timestamp: DateTime.now().subtract(const Duration(hours: 1)),
-          icon: Icons.apps,
-          iconColor: AppTheme.info,
-        ),
-        ActivityItem(
-          title: 'User suspended',
-          subtitle: 'spam@test.com',
-          description: 'Suspicious activity',
-          timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-          icon: Icons.block,
-          iconColor: AppTheme.error,
-        ),
-        ActivityItem(
-          title: 'Password reset',
-          subtitle: 'john@example.com',
-          timestamp: DateTime.now().subtract(const Duration(hours: 3)),
-          icon: Icons.lock_reset,
-          iconColor: AppTheme.primaryBlue,
-        ),
-      ],
-      onViewAll: () {},
+    final recentActivityAsync = ref.watch(recentActivityProvider);
+
+    return recentActivityAsync.when(
+      data: (items) => ActivityList(
+        title: 'Recent Activity',
+        items: items,
+        onViewAll: () {},
+      ),
+      loading: () => const ActivityList(
+        title: 'Recent Activity',
+        items: [],
+        isLoading: true,
+      ),
+      error: (_, __) => const ActivityList(
+        title: 'Recent Activity',
+        items: [],
+      ),
     );
   }
 }
