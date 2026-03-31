@@ -103,7 +103,7 @@ class LoginTrendChart extends StatelessWidget {
           getDrawingHorizontalLine: (value) {
             return FlLine(
               color: isDark
-                  ? AppTheme.darkBorder.withOpacity(0.5)
+                  ? AppTheme.darkBorder.withValues(alpha: 0.5)
                   : AppTheme.border,
               strokeWidth: 1,
             );
@@ -170,7 +170,7 @@ class LoginTrendChart extends StatelessWidget {
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
-              color: AppTheme.success.withOpacity(0.1),
+              color: AppTheme.success.withValues(alpha: 0.1),
             ),
           ),
           LineChartBarData(
@@ -182,7 +182,7 @@ class LoginTrendChart extends StatelessWidget {
             dotData: const FlDotData(show: false),
             belowBarData: BarAreaData(
               show: true,
-              color: AppTheme.error.withOpacity(0.1),
+              color: AppTheme.error.withValues(alpha: 0.1),
             ),
           ),
         ],
@@ -297,7 +297,7 @@ class TopClientsBarChart extends StatelessWidget {
           getDrawingHorizontalLine: (value) {
             return FlLine(
               color: isDark
-                  ? AppTheme.darkBorder.withOpacity(0.5)
+                  ? AppTheme.darkBorder.withValues(alpha: 0.5)
                   : AppTheme.border,
               strokeWidth: 1,
             );

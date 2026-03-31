@@ -206,12 +206,12 @@ class Sidebar extends StatelessWidget {
             ),
             decoration: BoxDecoration(
               color: isSelected
-                  ? AppTheme.primaryBlue.withOpacity(0.1)
+                  ? AppTheme.primaryBlue.withValues(alpha: 0.1)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(8),
               border: isSelected
                   ? Border.all(
-                      color: AppTheme.primaryBlue.withOpacity(0.3),
+                      color: AppTheme.primaryBlue.withValues(alpha: 0.3),
                     )
                   : null,
             ),

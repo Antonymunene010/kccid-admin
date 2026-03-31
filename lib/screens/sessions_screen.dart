@@ -77,11 +77,56 @@ class SessionsData {
   }
 }
 
-class SessionsScreen extends ConsumerWidget {
+class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SessionsScreen> createState() => _SessionsScreenState();
+}
+
+class _SessionsScreenState extends ConsumerState<SessionsScreen> {
+  bool _isRevoking = false;
+  String? _revokingSessionId;
+
+  Future<void> _revokeSession(String sessionId) async {
+    setState(() {
+      _isRevoking = true;
+      _revokingSessionId = sessionId;
+    });
+
+    try {
+      final apiClient = ApiClient();
+      await apiClient.post('/kccid/v1/admin/sessions/$sessionId/revoke');
+      ref.invalidate(sessionsProvider);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Session revoked successfully'),
+            backgroundColor: AppTheme.success,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to revoke session: $e'),
+            backgroundColor: AppTheme.error,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRevoking = false;
+          _revokingSessionId = null;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final sessionsAsync = ref.watch(sessionsProvider);
 
     return sessionsAsync.when(
@@ -110,7 +155,7 @@ class SessionsScreen extends ConsumerWidget {
             ],
             _buildMetricsRow(context, data),
             const SizedBox(height: 24),
-            _buildSessionsTable(context, ref, data.sessions),
+            _buildSessionsTable(context, data.sessions),
           ],
         ),
       ),
@@ -186,7 +231,7 @@ class SessionsScreen extends ConsumerWidget {
     return number.toString();
   }
 
-  Widget _buildSessionsTable(BuildContext context, WidgetRef ref, List<UserSession> sessions) {
+  Widget _buildSessionsTable(BuildContext context, List<UserSession> sessions) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
@@ -221,6 +266,7 @@ class SessionsScreen extends ConsumerWidget {
         DataColumn(label: Text('Actions')),
       ],
       rows: sessions.map((session) {
+        final isRevokingThis = _isRevoking && _revokingSessionId == session.id;
         return DataRow(
           cells: [
             DataCell(
@@ -292,7 +338,7 @@ class SessionsScreen extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    session.region ?? 'Unknown',
+                    _getLocationDisplay(session),
                     style: TextStyle(
                       fontSize: 13,
                       color: isDark
@@ -324,16 +370,22 @@ class SessionsScreen extends ConsumerWidget {
             DataCell(
               session.isActive
                   ? OutlinedButton(
-                      onPressed: () {},
+                      onPressed: isRevokingThis ? null : () => _revokeSession(session.id),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.error,
-                        side: BorderSide(color: AppTheme.error.withOpacity(0.3)),
+                        side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 4,
                         ),
                       ),
-                      child: const Text('Revoke'),
+                      child: isRevokingThis
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Text('Revoke'),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -341,5 +393,15 @@ class SessionsScreen extends ConsumerWidget {
         );
       }).toList(),
     );
+  }
+
+  String _getLocationDisplay(UserSession session) {
+    if (session.region != null && session.region!.isNotEmpty && session.region != 'Unknown') {
+      return session.region!;
+    }
+    if (session.ipAddress != null && session.ipAddress!.isNotEmpty) {
+      return 'IP: ${session.ipAddress}';
+    }
+    return 'Unknown';
   }
 }

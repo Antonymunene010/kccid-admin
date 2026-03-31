@@ -30,45 +30,51 @@ class KpiCard extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final effectiveIconColor = iconColor ?? AppTheme.primaryBlue;
     final effectiveIconBgColor =
-        iconBackgroundColor ?? effectiveIconColor.withOpacity(0.1);
+        iconBackgroundColor ?? effectiveIconColor.withValues(alpha: 0.1);
 
-    return Card(
+    return Container(
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: effectiveIconBgColor,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       icon,
-                      size: 22,
+                      size: 24,
                       color: effectiveIconColor,
                     ),
                   ),
                   if (trend != null) _buildTrendBadge(isDark),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Text(
                 value,
                 style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 36,
+                  fontWeight: FontWeight.w700,
                   color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               Text(
                 title,
                 style: TextStyle(
@@ -80,11 +86,11 @@ class KpiCard extends StatelessWidget {
                 ),
               ),
               if (subtitle != null) ...[
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 Text(
                   subtitle!,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color:
                         isDark ? AppTheme.darkTextMuted : AppTheme.textMuted,
                   ),
@@ -104,7 +110,7 @@ class KpiCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -148,11 +154,13 @@ class KpiCardGrid extends StatelessWidget {
       builder: (context, constraints) {
         int columns = crossAxisCount;
         if (constraints.maxWidth < 600) {
-          columns = 1;
-        } else if (constraints.maxWidth < 900) {
           columns = 2;
-        } else if (constraints.maxWidth < 1200) {
+        } else if (constraints.maxWidth < 900) {
           columns = 3;
+        } else if (constraints.maxWidth < 1400) {
+          columns = 4;
+        } else {
+          columns = children.length.clamp(1, 7);
         }
 
         return Wrap(

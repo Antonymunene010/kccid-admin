@@ -56,15 +56,15 @@ class StatusBadge extends StatelessWidget {
   Color get _backgroundColor {
     switch (variant) {
       case BadgeVariant.success:
-        return AppTheme.success.withOpacity(0.1);
+        return AppTheme.success.withValues(alpha: 0.1);
       case BadgeVariant.warning:
-        return AppTheme.warning.withOpacity(0.1);
+        return AppTheme.warning.withValues(alpha: 0.1);
       case BadgeVariant.error:
-        return AppTheme.error.withOpacity(0.1);
+        return AppTheme.error.withValues(alpha: 0.1);
       case BadgeVariant.info:
-        return AppTheme.info.withOpacity(0.1);
+        return AppTheme.info.withValues(alpha: 0.1);
       case BadgeVariant.neutral:
-        return AppTheme.textMuted.withOpacity(0.1);
+        return AppTheme.textMuted.withValues(alpha: 0.1);
     }
   }
 

@@ -198,11 +198,11 @@ class SecurityScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: isDark
-            ? AppTheme.darkCard.withOpacity(0.5)
+            ? AppTheme.darkCard.withValues(alpha: 0.5)
             : AppTheme.lightBackground,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: _getSeverityColor(alert.severity).withOpacity(0.3),
+          color: _getSeverityColor(alert.severity).withValues(alpha: 0.3),
         ),
       ),
       child: Row(
@@ -211,7 +211,7 @@ class SecurityScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: _getSeverityColor(alert.severity).withOpacity(0.1),
+              color: _getSeverityColor(alert.severity).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -462,7 +462,7 @@ class SecurityScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark
-            ? AppTheme.darkCard.withOpacity(0.5)
+            ? AppTheme.darkCard.withValues(alpha: 0.5)
             : AppTheme.lightBackground,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
@@ -506,7 +506,7 @@ class SecurityScreen extends ConsumerWidget {
             onPressed: () {},
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.error,
-              side: BorderSide(color: AppTheme.error.withOpacity(0.3)),
+              side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
             ),
             child: const Text('Block'),
           ),

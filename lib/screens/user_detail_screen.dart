@@ -5,7 +5,6 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
-import '../services/user_service.dart';
 
 class UserDetailScreen extends ConsumerWidget {
   final String userId;
@@ -107,7 +106,7 @@ class UserDetailScreen extends ConsumerWidget {
       children: [
         CircleAvatar(
           radius: 32,
-          backgroundColor: AppTheme.primaryBlue.withOpacity(0.1),
+          backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
           child: Text(
             user.displayName[0].toUpperCase(),
             style: const TextStyle(
@@ -335,7 +334,7 @@ class UserDetailScreen extends ConsumerWidget {
           label: Text(label),
           style: OutlinedButton.styleFrom(
             foregroundColor: color,
-            side: BorderSide(color: color.withOpacity(0.3)),
+            side: BorderSide(color: color.withValues(alpha: 0.3)),
             padding: const EdgeInsets.symmetric(vertical: 12),
           ),
         ),
@@ -377,7 +376,7 @@ class UserDetailScreen extends ConsumerWidget {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? AppTheme.darkCard.withOpacity(0.5)
+                          ? AppTheme.darkCard.withValues(alpha: 0.5)
                           : AppTheme.lightBackground,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
@@ -507,7 +506,7 @@ class UserDetailScreen extends ConsumerWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark
-            ? AppTheme.darkCard.withOpacity(0.5)
+            ? AppTheme.darkCard.withValues(alpha: 0.5)
             : AppTheme.lightBackground,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(

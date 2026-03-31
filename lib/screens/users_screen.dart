@@ -52,20 +52,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                     params.copyWith(status: value, page: 1);
               },
             ),
-            FilterDropdown(
-              label: 'Provider',
-              value: params.provider,
-              items: const [
-                DropdownMenuItem(value: 'email', child: Text('Email')),
-                DropdownMenuItem(value: 'google', child: Text('Google')),
-                DropdownMenuItem(value: 'apple', child: Text('Apple')),
-                DropdownMenuItem(value: 'shuyi', child: Text('Shuyi')),
-              ],
-              onChanged: (value) {
-                ref.read(userListParamsProvider.notifier).state =
-                    params.copyWith(provider: value, page: 1);
-              },
-            ),
           ],
           onClearFilters: () {
             ref.read(userListParamsProvider.notifier).state = UserListParams();
@@ -107,7 +93,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
         columns: const [
           DataColumn(label: Text('User')),
           DataColumn(label: Text('Status')),
-          DataColumn(label: Text('Provider')),
           DataColumn(label: Text('Last Login')),
           DataColumn(label: Text('Created')),
           DataColumn(label: Text('Actions')),
@@ -123,7 +108,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                     children: [
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: AppTheme.primaryBlue.withOpacity(0.1),
+                        backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
                         child: Text(
                           user.displayName[0].toUpperCase(),
                           style: const TextStyle(
@@ -164,17 +149,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                 ),
               ),
               DataCell(UserStatusBadge(status: user.status)),
-              DataCell(
-                Wrap(
-                  spacing: 4,
-                  children: user.identities.isEmpty
-                      ? [const StatusBadge(label: 'None')]
-                      : user.identities
-                          .take(2)
-                          .map((i) => StatusBadge.info(i.providerLabel, small: true))
-                          .toList(),
-                ),
-              ),
               DataCell(
                 Text(
                   user.lastLoginAt != null

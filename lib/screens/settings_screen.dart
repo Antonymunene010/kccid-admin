@@ -196,9 +196,7 @@ class SettingsScreen extends ConsumerWidget {
             _buildSettingItem(
               context,
               'Password Policy',
-              settings['password_policy'] == 'strong' 
-                  ? 'Strong (min 12 chars, special chars required)'
-                  : 'Standard (min 8 chars)',
+              'Min 8 chars, uppercase, number, special character required',
               Icons.password,
             ),
             _buildToggleSetting(
@@ -279,7 +277,7 @@ class SettingsScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppTheme.primaryBlue.withOpacity(0.1),
+              color: AppTheme.primaryBlue.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(
@@ -338,7 +336,7 @@ class SettingsScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppTheme.primaryBlue.withOpacity(0.1),
+              color: AppTheme.primaryBlue.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(

@@ -178,32 +178,14 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
               ),
               DataCell(
                 log.targetType != null
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            log.targetDisplay,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: isDark
-                                  ? AppTheme.darkTextPrimary
-                                  : AppTheme.textPrimary,
-                            ),
-                          ),
-                          if (log.targetId != null)
-                            Text(
-                              log.targetId!.length > 8
-                                  ? log.targetId!.substring(0, 8)
-                                  : log.targetId!,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: isDark
-                                    ? AppTheme.darkTextMuted
-                                    : AppTheme.textMuted,
-                              ),
-                            ),
-                        ],
+                    ? Text(
+                        log.targetDisplay,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark
+                              ? AppTheme.darkTextPrimary
+                              : AppTheme.textPrimary,
+                        ),
                       )
                     : Text(
                         '-',
@@ -418,7 +400,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: isDark
-                          ? AppTheme.darkCard.withOpacity(0.5)
+                          ? AppTheme.darkCard.withValues(alpha: 0.5)
                           : AppTheme.lightBackground,
                       borderRadius: BorderRadius.circular(8),
                     ),
