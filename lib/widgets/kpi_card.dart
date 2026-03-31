@@ -33,7 +33,7 @@ class KpiCard extends StatelessWidget {
         iconBackgroundColor ?? effectiveIconColor.withValues(alpha: 0.1);
 
     return Container(
-      height: 164,
+      height: 210,
       decoration: BoxDecoration(
         color: isDark ? AppTheme.darkCard : Colors.white,
         borderRadius: BorderRadius.circular(16),

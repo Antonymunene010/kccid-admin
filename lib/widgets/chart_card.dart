@@ -94,20 +94,13 @@ class LoginTrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return LineChart(
-      LineChartData(
-        gridData: FlGridData(
-          show: true,
-          drawVerticalLine: false,
-          horizontalInterval: 1,
-          getDrawingHorizontalLine: (value) {
-            return FlLine(
-              color: isDark
-                  ? AppTheme.darkBorder.withValues(alpha: 0.5)
-                  : AppTheme.border,
-              strokeWidth: 1,
-            );
-          },
+    return BarChart(
+      BarChartData(
+        alignment: BarChartAlignment.spaceEvenly,
+        barTouchData: BarTouchData(
+          touchTooltipData: BarTouchTooltipData(
+            tooltipBgColor: isDark ? AppTheme.darkCard : Colors.white,
+          ),
         ),
         titlesData: FlTitlesData(
           leftTitles: AxisTitles(
@@ -115,6 +108,7 @@ class LoginTrendChart extends StatelessWidget {
               showTitles: true,
               reservedSize: 40,
               getTitlesWidget: (value, meta) {
+                if (value == 0) return const SizedBox.shrink();
                 return Text(
                   value.toInt().toString(),
                   style: TextStyle(
@@ -131,7 +125,6 @@ class LoginTrendChart extends StatelessWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 30,
-              interval: 1,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
                 if (index >= 0 && index < labels.length) {
@@ -159,38 +152,41 @@ class LoginTrendChart extends StatelessWidget {
             sideTitles: SideTitles(showTitles: false),
           ),
         ),
-        borderData: FlBorderData(show: false),
-        lineBarsData: [
-          LineChartBarData(
-            spots: successData,
-            isCurved: true,
-            color: AppTheme.success,
-            barWidth: 2,
-            isStrokeCapRound: true,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              color: AppTheme.success.withValues(alpha: 0.1),
-            ),
-          ),
-          LineChartBarData(
-            spots: failureData,
-            isCurved: true,
-            color: AppTheme.error,
-            barWidth: 2,
-            isStrokeCapRound: true,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              color: AppTheme.error.withValues(alpha: 0.1),
-            ),
-          ),
-        ],
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            tooltipBgColor: isDark ? AppTheme.darkCard : Colors.white,
-          ),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (value) {
+            return FlLine(
+              color: isDark
+                  ? AppTheme.darkBorder.withValues(alpha: 0.5)
+                  : AppTheme.border,
+              strokeWidth: 1,
+            );
+          },
         ),
+        borderData: FlBorderData(show: false),
+        barGroups: List.generate(labels.length, (i) {
+          final sVal = successData.length > i ? successData[i].y : 0.0;
+          final fVal = failureData.length > i ? failureData[i].y : 0.0;
+          return BarChartGroupData(
+            x: i,
+            barsSpace: 4,
+            barRods: [
+              BarChartRodData(
+                toY: sVal,
+                color: AppTheme.success,
+                width: 12,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+              ),
+              BarChartRodData(
+                toY: fVal,
+                color: AppTheme.error,
+                width: 12,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+              ),
+            ],
+          );
+        }),
       ),
     );
   }
