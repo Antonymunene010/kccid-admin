@@ -91,17 +91,35 @@ class ApiClient {
   }
 
   Map<String, dynamic> _handleResponse(http.Response response) {
-    final body = response.body.isNotEmpty
-        ? jsonDecode(response.body) as Map<String, dynamic>
-        : <String, dynamic>{};
+    Map<String, dynamic> body = {};
+    try {
+      if (response.body.isNotEmpty) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          body = decoded;
+        }
+      }
+    } catch (e) {
+      // Body is not valid JSON, which is common for 500 errors returning HTML
+    }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;
     }
 
+    String message = body['message'] as String? ?? body['error'] as String? ?? '';
+    if (message.isEmpty) {
+      message = 'Request failed with status: ${response.statusCode}';
+      if (response.statusCode == 404) {
+        message = 'Endpoint not found (404).';
+      } else if (response.statusCode >= 500) {
+        message = 'Server error (${response.statusCode}). Please contact support.';
+      }
+    }
+
     throw ApiException(
       statusCode: response.statusCode,
-      message: body['message'] as String? ?? 'An error occurred',
+      message: message,
       errors: body['errors'] as Map<String, dynamic>?,
     );
   }

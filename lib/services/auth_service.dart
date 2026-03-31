@@ -63,6 +63,13 @@ class AuthService {
       'password': password,
     });
 
+    if (response['token'] == null || response['user'] == null) {
+      throw ApiException(
+        statusCode: 200,
+        message: 'Invalid response format from server.',
+      );
+    }
+
     final token = response['token'] as String;
     final userData = response['user'] as Map<String, dynamic>;
 
@@ -75,6 +82,14 @@ class AuthService {
 
   Future<AdminUser> fetchCurrentUser() async {
     final response = await _apiClient.get('/kccid/v1/admin/me');
+    
+    if (response['user'] == null) {
+      throw ApiException(
+        statusCode: 200,
+        message: 'Invalid user data received from server.',
+      );
+    }
+
     _currentUser = AdminUser.fromJson(response['user'] as Map<String, dynamic>);
     return _currentUser!;
   }
