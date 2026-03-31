@@ -5,7 +5,7 @@ class AppConfig {
   static String get apiBaseUrl {
     return const String.fromEnvironment(
       'API_BASE_URL',
-      defaultValue: '',
+      defaultValue: 'https://kccid-production.up.railway.app',
     );
   }
 }
