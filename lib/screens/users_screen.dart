@@ -56,11 +56,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           onClearFilters: () {
             ref.read(userListParamsProvider.notifier).state = UserListParams();
           },
-          trailing: ElevatedButton.icon(
-            onPressed: () {},
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Add User'),
-          ),
         ),
         Expanded(
           child: usersAsync.when(
