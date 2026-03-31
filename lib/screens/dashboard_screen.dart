@@ -67,7 +67,9 @@ Color _activityColorForAction(String action, bool success) {
 }
 
 class DashboardScreen extends ConsumerWidget {
-  const DashboardScreen({super.key});
+  final VoidCallback? onViewAllActivity;
+
+  const DashboardScreen({super.key, this.onViewAllActivity});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -472,7 +474,7 @@ class DashboardScreen extends ConsumerWidget {
       data: (items) => ActivityList(
         title: 'Recent Activity',
         items: items,
-        onViewAll: () {},
+        onViewAll: onViewAllActivity,
       ),
       loading: () => const ActivityList(
         title: 'Recent Activity',

@@ -6,7 +6,10 @@ import '../widgets/widgets.dart';
 import '../data/models/models.dart';
 import '../services/api_client.dart';
 
+final sessionsPageProvider = StateProvider<int>((ref) => 1);
+
 final sessionsProvider = FutureProvider<SessionsData>((ref) async {
+  final page = ref.watch(sessionsPageProvider);
   final apiClient = ApiClient();
   const endpoints = [
     '/kccid/v1/admin/sessions',
@@ -17,7 +20,7 @@ final sessionsProvider = FutureProvider<SessionsData>((ref) async {
 
   for (final endpoint in endpoints) {
     try {
-      final response = await apiClient.get(endpoint);
+      final response = await apiClient.get('$endpoint?page=$page&per_page=25');
       return SessionsData.fromJson(response);
     } on ApiException catch (e) {
       lastException = e;
@@ -41,6 +44,10 @@ class SessionsData {
   final int sessionsRevokedToday;
   final List<UserSession> sessions;
   final String? notice;
+  final int total;
+  final int page;
+  final int perPage;
+  final int totalPages;
 
   SessionsData({
     required this.activeSessions,
@@ -49,6 +56,10 @@ class SessionsData {
     required this.sessionsRevokedToday,
     required this.sessions,
     this.notice,
+    required this.total,
+    required this.page,
+    required this.perPage,
+    required this.totalPages,
   });
 
   factory SessionsData.fromJson(Map<String, dynamic> json) {
@@ -62,6 +73,10 @@ class SessionsData {
       avgSessionDuration: json['avg_session_duration'] as int? ?? 0,
       sessionsRevokedToday: json['sessions_revoked_today'] as int? ?? 0,
       sessions: sessionsList,
+      total: json['total'] as int? ?? 0,
+      page: json['page'] as int? ?? 1,
+      perPage: json['per_page'] as int? ?? 25,
+      totalPages: json['total_pages'] as int? ?? 1,
     );
   }
 
@@ -73,6 +88,10 @@ class SessionsData {
       sessionsRevokedToday: 0,
       sessions: const [],
       notice: notice,
+      total: 0,
+      page: 1,
+      perPage: 25,
+      totalPages: 1,
     );
   }
 }
@@ -155,7 +174,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             ],
             _buildMetricsRow(context, data),
             const SizedBox(height: 24),
-            _buildSessionsTable(context, data.sessions),
+            _buildSessionsTable(context, data),
           ],
         ),
       ),
@@ -231,7 +250,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     return number.toString();
   }
 
-  Widget _buildSessionsTable(BuildContext context, List<UserSession> sessions) {
+  Widget _buildSessionsTable(BuildContext context, SessionsData data) {
+    final sessions = data.sessions;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
@@ -254,8 +274,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 
     return DataTableCard(
       title: 'Active Sessions',
-      subtitle: '${sessions.length} sessions',
+      subtitle: '${data.total} total sessions',
       onRefresh: () => ref.invalidate(sessionsProvider),
+      currentPage: data.page,
+      totalPages: data.totalPages,
+      onPageChanged: (newPage) {
+        ref.read(sessionsPageProvider.notifier).state = newPage;
+      },
       columns: const [
         DataColumn(label: Text('User')),
         DataColumn(label: Text('Client App')),

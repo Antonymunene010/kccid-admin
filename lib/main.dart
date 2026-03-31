@@ -5,7 +5,7 @@ import 'theme/app_theme.dart';
 import 'widgets/widgets.dart';
 import 'screens/screens.dart';
 import 'data/providers/providers.dart';
-import 'services/auth_service.dart';
+import 'services/api_client.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -58,8 +58,34 @@ class _AppShell extends ConsumerStatefulWidget {
 class _AppShellState extends ConsumerState<_AppShell> {
   int _selectedIndex = 0;
   String? _selectedUserId;
-  bool _isAuthenticated = false;
-  AdminUser? _currentUser;
+
+  @override
+  void initState() {
+    super.initState();
+    // Wire the ApiClient 401 hook so expired tokens sign the admin out immediately.
+    ApiClient.onUnauthorized = _handleUnauthorized;
+  }
+
+  @override
+  void dispose() {
+    ApiClient.onUnauthorized = null;
+    super.dispose();
+  }
+
+  void _handleUnauthorized() {
+    // Don't trigger if we're already signed out.
+    final authState = ref.read(authNotifierProvider);
+    if (authState.valueOrNull == null) return;
+    ref.read(authNotifierProvider.notifier).signOut();
+  }
+
+  Future<void> _handleSignOut() async {
+    await ref.read(authNotifierProvider.notifier).signOut();
+    setState(() {
+      _selectedIndex = 0;
+      _selectedUserId = null;
+    });
+  }
 
   List<String> _pageTitles(String languageCode) {
     if (languageCode == 'zh') {
@@ -92,43 +118,28 @@ class _AppShellState extends ConsumerState<_AppShell> {
   }
 
   @override
-  void initState() {
-    super.initState();
-    _checkAuth();
-  }
-
-  Future<void> _checkAuth() async {
-    final authService = AuthService();
-    await authService.initialize();
-    if (mounted) {
-      setState(() {
-        _isAuthenticated = authService.isAuthenticated;
-        _currentUser = authService.currentUser;
-      });
-    }
-  }
-
-  void _handleLoginSuccess() {
-    final authService = AuthService();
-    setState(() {
-      _isAuthenticated = true;
-      _currentUser = authService.currentUser;
-    });
-  }
-
-  Future<void> _handleSignOut() async {
-    await ref.read(authNotifierProvider.notifier).signOut();
-    setState(() {
-      _isAuthenticated = false;
-      _currentUser = null;
-      _selectedIndex = 0;
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    if (!_isAuthenticated) {
-      return LoginScreen(onLoginSuccess: _handleLoginSuccess);
+    final authState = ref.watch(authNotifierProvider);
+
+    // Loading: show a blank screen while the auth service initializes.
+    if (authState.isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final currentUser = authState.valueOrNull;
+
+    if (currentUser == null) {
+      return LoginScreen(
+        onLoginSuccess: () {
+          // authNotifierProvider already holds the new user — no setState needed.
+          setState(() {
+            _selectedIndex = 0;
+            _selectedUserId = null;
+          });
+        },
+      );
     }
 
     final settingsState = ref.watch(settingsProvider);
@@ -148,7 +159,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
           _selectedUserId = null;
         });
       },
-      user: _currentUser,
+      user: currentUser,
       onSignOut: _handleSignOut,
       onThemeToggle: widget.onThemeToggle,
       isDarkMode: widget.themeMode == ThemeMode.dark,
@@ -170,7 +181,11 @@ class _AppShellState extends ConsumerState<_AppShell> {
 
     switch (_selectedIndex) {
       case 0:
-        return const DashboardScreen();
+        return DashboardScreen(
+          onViewAllActivity: () {
+            setState(() => _selectedIndex = 6);
+          },
+        );
       case 1:
         return UsersScreen(
           onUserSelected: (userId) {
@@ -192,7 +207,11 @@ class _AppShellState extends ConsumerState<_AppShell> {
       case 7:
         return const SettingsScreen();
       default:
-        return const DashboardScreen();
+        return DashboardScreen(
+          onViewAllActivity: () {
+            setState(() => _selectedIndex = 6);
+          },
+        );
     }
   }
 }

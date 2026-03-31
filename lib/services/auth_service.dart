@@ -58,25 +58,38 @@ class AuthService {
   }
 
   Future<AdminUser> signIn(String email, String password) async {
-    final response = await _apiClient.post('/kccid/v1/admin/login', body: {
-      'email': email,
-      'password': password,
-    });
-
-    if (response['token'] == null || response['user'] == null) {
+    Map<String, dynamic> response;
+    try {
+      response = await _apiClient.post('/kccid/v1/admin/login', body: {
+        'email': email,
+        'password': password,
+      });
+    } catch (e) {
+      // Re-throw with more context
+      if (e is ApiException) {
+        rethrow;
+      }
       throw ApiException(
-        statusCode: 200,
-        message: 'Invalid response format from server.',
+        statusCode: 0,
+        message: 'Login request failed: $e',
       );
     }
 
-    final token = response['token'] as String;
-    final userData = response['user'] as Map<String, dynamic>;
+    // Validate response structure
+    final token = response['token'];
+    final user = response['user'];
+    
+    if (token == null || user == null) {
+      throw ApiException(
+        statusCode: 200,
+        message: 'Invalid response: missing ${token == null ? "token" : "user"}. Keys: ${response.keys.toList()}',
+      );
+    }
 
-    await _storage.write(key: _tokenKey, value: token);
+    await _storage.write(key: _tokenKey, value: token as String);
     _apiClient.setAuthToken(token);
 
-    _currentUser = AdminUser.fromJson(userData);
+    _currentUser = AdminUser.fromJson(user as Map<String, dynamic>);
     return _currentUser!;
   }
 

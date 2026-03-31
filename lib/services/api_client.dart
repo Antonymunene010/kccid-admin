@@ -22,6 +22,9 @@ class ApiClient {
   factory ApiClient() => _instance;
   ApiClient._internal();
 
+  // Set this to a sign-out callback in main.dart so 401s clean up auth state.
+  static void Function()? onUnauthorized;
+
   String? _authToken;
   final String _baseUrl = AppConfig.apiBaseUrl;
 
@@ -64,11 +67,14 @@ class ApiClient {
       {Map<String, dynamic>? body}) async {
     try {
       final uri = Uri.parse('$_baseUrl$endpoint');
+      final encodedBody = body != null ? jsonEncode(body) : null;
+
       final response = await http.post(
         uri,
         headers: _headers,
-        body: body != null ? jsonEncode(body) : null,
+        body: encodedBody,
       );
+
       return _handleResponse(response);
     } on ApiException {
       rethrow;
@@ -151,19 +157,50 @@ class ApiClient {
 
   Map<String, dynamic> _handleResponse(http.Response response) {
     Map<String, dynamic> body = {};
+
+    // Handle empty response body.
+    if (response.body.isEmpty) {
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return body;
+      }
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: 'Empty response from server (status: ${response.statusCode})',
+      );
+    }
+
     try {
-      if (response.body.isNotEmpty) {
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic>) {
-          body = decoded;
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        body = decoded;
+      } else {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          throw ApiException(
+            statusCode: response.statusCode,
+            message: 'Unexpected response format (not a JSON object)',
+          );
         }
       }
     } catch (e) {
-      // Body is not valid JSON, which is common for 500 errors returning HTML
+      if (e is ApiException) rethrow;
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final preview = response.body.length > 100
+            ? response.body.substring(0, 100)
+            : response.body;
+        throw ApiException(
+          statusCode: response.statusCode,
+          message: 'Failed to parse JSON response: $preview',
+        );
+      }
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body;
+    }
+
+    // Fire the sign-out hook on 401 so the shell can clear auth state.
+    if (response.statusCode == 401) {
+      onUnauthorized?.call();
     }
 
     String message = body['message'] as String? ?? body['error'] as String? ?? '';
