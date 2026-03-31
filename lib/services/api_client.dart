@@ -63,6 +63,32 @@ class ApiClient {
     }
   }
 
+  Future<http.Response> getBytes(String endpoint,
+      {Map<String, String>? queryParams}) async {
+    try {
+      var uri = Uri.parse('$_baseUrl$endpoint');
+      if (queryParams != null && queryParams.isNotEmpty) {
+        uri = uri.replace(queryParameters: queryParams);
+      }
+
+      final response = await http.get(uri, headers: _headers);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return response;
+      }
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: 'Failed to download file (status: ${response.statusCode})',
+      );
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: _getNetworkErrorMessage(e),
+      );
+    }
+  }
+
   Future<Map<String, dynamic>> post(String endpoint,
       {Map<String, dynamic>? body}) async {
     try {

@@ -74,94 +74,7 @@ class TopBar extends StatelessWidget {
   }
 
   Widget _buildNotificationButton(bool isDark) {
-    return PopupMenuButton<String>(
-      offset: const Offset(0, 48),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      tooltip: 'Notifications',
-      icon: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Icon(
-            Icons.notifications_outlined,
-            color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-          ),
-          Positioned(
-            right: 0,
-            top: 0,
-            child: Container(
-              width: 8,
-              height: 8,
-              decoration: const BoxDecoration(
-                color: AppTheme.error,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-        ],
-      ),
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          enabled: false,
-          child: Text(
-            'Recent Notifications',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
-            ),
-          ),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'alert_1',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'High Failure Rate Detected',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Multiple login failures detected for kccid_admin from unknown IP.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'alert_2',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'New User Registration',
-                style: TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'User user@example.com registered successfully.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+    return _NotificationMenu(isDark: isDark);
   }
 
   Widget _buildThemeToggle(bool isDark) {
@@ -296,6 +209,152 @@ class TopBar extends StatelessWidget {
         if (value == 'signout') {
           onSignOut();
         }
+      },
+    );
+  }
+}
+
+class _NotificationMenu extends StatefulWidget {
+  final bool isDark;
+  
+  const _NotificationMenu({required this.isDark});
+
+  @override
+  State<_NotificationMenu> createState() => _NotificationMenuState();
+}
+
+class _NotificationMenuState extends State<_NotificationMenu> {
+  final List<Map<String, String>> _notifications = [
+    {
+      'id': '1',
+      'title': 'High Failure Rate Detected',
+      'subtitle': 'Multiple login failures detected for kccid_admin from unknown IP.'
+    },
+    {
+      'id': '2',
+      'title': 'New User Registration',
+      'subtitle': 'User user@example.com registered successfully.'
+    }
+  ];
+
+  void _dismissNotification(String id) {
+    setState(() {
+      _notifications.removeWhere((n) => n['id'] == id);
+    });
+    // Normally you would pop the menu after a state change but PopupMenuButton rebuilds internally.
+    // However, to keep it simple, we let the user manually click X and it disappears.
+    // Oh wait, PopupMenuButton closes when ANY item is tapped!
+    // If they click X, it closes. Next time they open it, it's gone. That's perfectly fine for a mock.
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      offset: const Offset(0, 48),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      tooltip: 'Notifications',
+      onSelected: _dismissNotification,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Icon(
+            Icons.notifications_outlined,
+            color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+          ),
+          if (_notifications.isNotEmpty)
+            Positioned(
+              right: 0,
+              top: 0,
+              child: Container(
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppTheme.error,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+        ],
+      ),
+      itemBuilder: (context) {
+        if (_notifications.isEmpty) {
+          return [
+            PopupMenuItem(
+              enabled: false,
+              child: Text(
+                'No new notifications',
+                style: TextStyle(
+                  color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                ),
+              ),
+            ),
+          ];
+        }
+
+        final items = <PopupMenuEntry<String>>[
+          PopupMenuItem(
+            enabled: false,
+            child: Text(
+              'Recent Notifications',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: widget.isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+              ),
+            ),
+          ),
+          const PopupMenuDivider(),
+        ];
+
+        for (int i = 0; i < _notifications.length; i++) {
+          final notify = _notifications[i];
+          items.add(
+            PopupMenuItem(
+              value: notify['id'],
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          notify['title']!,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                            color: widget.isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          notify['subtitle']!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(
+                    Icons.close,
+                    size: 16,
+                    color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          if (i < _notifications.length - 1) {
+            items.add(const PopupMenuDivider());
+          }
+        }
+
+        return items;
       },
     );
   }

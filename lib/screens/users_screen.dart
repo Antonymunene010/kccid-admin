@@ -44,8 +44,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               value: params.status,
               items: const [
                 DropdownMenuItem(value: 'active', child: Text('Active')),
-                DropdownMenuItem(value: 'suspended', child: Text('Suspended')),
-                DropdownMenuItem(value: 'pending', child: Text('Pending')),
               ],
               onChanged: (value) {
                 ref.read(userListParamsProvider.notifier).state =

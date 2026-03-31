@@ -1,5 +1,7 @@
 import '../data/models/models.dart';
+import '../config/app_config.dart';
 import 'api_client.dart';
+import 'auth_service.dart';
 import 'user_service.dart';
 
 class AuditService {
@@ -74,5 +76,15 @@ class AuditService {
         await _apiClient.get('/kccid/v1/admin/audit-logs/actions');
     final data = response['actions'] as List<dynamic>;
     return data.map((e) => e as String).toList();
+  }
+
+  Future<String> getExportUrl({String? action}) async {
+    final token = await AuthService().getStoredToken();
+    final baseUrl = AppConfig.apiBaseUrl;
+    var url = '$baseUrl/kccid/v1/admin/audit-logs/export?token=$token';
+    if (action != null && action.isNotEmpty) {
+      url += '&action=$action';
+    }
+    return url;
   }
 }

@@ -6,6 +6,7 @@ import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/user_service.dart';
+import '../services/client_app_service.dart';
 
 class ClientAppsScreen extends ConsumerStatefulWidget {
   const ClientAppsScreen({super.key});
@@ -462,20 +463,25 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
   }
 }
 
-class _CreateClientDialog extends StatefulWidget {
+class _CreateClientDialog extends ConsumerStatefulWidget {
   const _CreateClientDialog();
 
   @override
-  State<_CreateClientDialog> createState() => _CreateClientDialogState();
+  ConsumerState<_CreateClientDialog> createState() => _CreateClientDialogState();
 }
 
-class _CreateClientDialogState extends State<_CreateClientDialog> {
+class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _redirectUriController = TextEditingController();
   String _environment = 'development';
   final List<String> _selectedScopes = ['openid', 'profile', 'email'];
+
+  bool _isCreated = false;
+  bool _isLoading = false;
+  String _generatedClientId = '';
+  String _generatedClientSecret = '';
 
   @override
   void dispose() {
@@ -488,6 +494,73 @@ class _CreateClientDialogState extends State<_CreateClientDialog> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (_isCreated) {
+      return AlertDialog(
+        title: const Text('Client App Created'),
+        content: SizedBox(
+          width: 500,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppTheme.success.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.success.withValues(alpha: 0.3)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.check_circle, color: AppTheme.success),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Successfully created! Please copy your credentials now. You will not be able to see the secret again.',
+                        style: TextStyle(
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              _buildCodeSnippet('KCC ID URL (Issuer)', 'https://kccid.plenor.com/kccid/v1', isDark),
+              const SizedBox(height: 16),
+              _buildCodeSnippet('Client ID', _generatedClientId, isDark),
+              const SizedBox(height: 16),
+              _buildCodeSnippet('Client Secret', _generatedClientSecret, isDark),
+              const SizedBox(height: 24),
+              Text(
+                '⚠️ Important Next Step',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Add this Client ID to your KCC_ID_AUDIENCES environment variable in the identity server configuration for it to be fully active and authorized.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Done'),
+          ),
+        ],
+      );
+    }
 
     return AlertDialog(
       title: const Text('Create Client App'),
@@ -596,12 +669,76 @@ class _CreateClientDialogState extends State<_CreateClientDialog> {
           child: const Text('Cancel'),
         ),
         ElevatedButton(
-          onPressed: () {
+          onPressed: _isLoading ? null : () async {
             if (_formKey.currentState!.validate()) {
-              Navigator.of(context).pop();
+              setState(() => _isLoading = true);
+              try {
+                final response = await ClientAppService().createClientApp({
+                  'name': _nameController.text,
+                  'description': _descriptionController.text,
+                  'redirect_uris': [_redirectUriController.text],
+                  'scopes': _selectedScopes,
+                  'environment': _environment,
+                });
+                
+                final clientData = response['client'] as Map<String, dynamic>;
+                
+                setState(() {
+                  _generatedClientId = clientData['client_id'] as String;
+                  _generatedClientSecret = response['raw_secret'] as String;
+                  _isCreated = true;
+                  _isLoading = false;
+                });
+
+                // Refresh the list
+                ref.invalidate(clientAppListProvider);
+              } catch (e) {
+                setState(() => _isLoading = false);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Failed to create client: $e')),
+                  );
+                }
+              }
             }
           },
-          child: const Text('Create'),
+          child: _isLoading 
+            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) 
+            : const Text('Create'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCodeSnippet(String label, String value, bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkCard.withValues(alpha: 0.5) : AppTheme.lightBackground,
+            borderRadius: BorderRadius.circular(6),
+            border: Border.all(color: isDark ? AppTheme.darkBorder : AppTheme.border),
+          ),
+          child: SelectableText(
+            value,
+            style: TextStyle(
+              fontFamily: 'monospace',
+              fontSize: 13,
+              color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+            ),
+          ),
         ),
       ],
     );

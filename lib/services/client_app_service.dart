@@ -53,12 +53,12 @@ class ClientAppService {
     return ClientApp.fromJson(response['client'] as Map<String, dynamic>);
   }
 
-  Future<ClientApp> createClientApp(Map<String, dynamic> data) async {
+  Future<Map<String, dynamic>> createClientApp(Map<String, dynamic> data) async {
     final response = await _apiClient.post(
       '/kccid/v1/admin/clients',
       body: data,
     );
-    return ClientApp.fromJson(response['client'] as Map<String, dynamic>);
+    return response;
   }
 
   Future<ClientApp> updateClientApp(String id, Map<String, dynamic> data) async {

@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/user_service.dart';
+import '../services/audit_service.dart';
 
 class AuditLogsScreen extends ConsumerStatefulWidget {
   const AuditLogsScreen({super.key});
@@ -30,14 +32,10 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
               width: 180,
               items: const [
                 DropdownMenuItem(value: 'login', child: Text('Login')),
+                DropdownMenuItem(value: 'login_failed', child: Text('Login Failed')),
+                DropdownMenuItem(value: 'token', child: Text('Token Exchange')),
+                DropdownMenuItem(value: 'authorize', child: Text('Authorize')),
                 DropdownMenuItem(value: 'logout', child: Text('Logout')),
-                DropdownMenuItem(value: 'register', child: Text('Register')),
-                DropdownMenuItem(value: 'password_reset', child: Text('Password Reset')),
-                DropdownMenuItem(value: 'consent_grant', child: Text('Consent Grant')),
-                DropdownMenuItem(value: 'consent_revoke', child: Text('Consent Revoke')),
-                DropdownMenuItem(value: 'session_revoke', child: Text('Session Revoke')),
-                DropdownMenuItem(value: 'user_suspend', child: Text('User Suspend')),
-                DropdownMenuItem(value: 'client_create', child: Text('Client Create')),
               ],
               onChanged: (value) {
                 ref.read(auditLogParamsProvider.notifier).state =
@@ -66,7 +64,13 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               OutlinedButton.icon(
-                onPressed: () {},
+                onPressed: () async {
+                  final url = await AuditService().getExportUrl(action: params.action);
+                  final uri = Uri.parse(url);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri, mode: LaunchMode.externalApplication);
+                  }
+                },
                 icon: const Icon(Icons.download, size: 18),
                 label: const Text('Export'),
               ),
@@ -245,31 +249,13 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
   IconData _getActionIcon(String action) {
     switch (action) {
       case 'login':
+      case 'token':
+      case 'authorize':
         return Icons.login;
+      case 'login_failed':
+        return Icons.error_outline;
       case 'logout':
         return Icons.logout;
-      case 'register':
-        return Icons.person_add;
-      case 'password_reset':
-      case 'password_change':
-        return Icons.lock_reset;
-      case 'mfa_enable':
-      case 'mfa_disable':
-        return Icons.security;
-      case 'consent_grant':
-        return Icons.check_circle;
-      case 'consent_revoke':
-        return Icons.cancel;
-      case 'session_revoke':
-        return Icons.devices_other;
-      case 'user_suspend':
-        return Icons.block;
-      case 'user_activate':
-        return Icons.check_circle;
-      case 'client_create':
-      case 'client_update':
-      case 'client_delete':
-        return Icons.apps;
       default:
         return Icons.history;
     }
@@ -278,22 +264,12 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
   Color _getActionColor(String action) {
     switch (action) {
       case 'login':
-      case 'register':
-      case 'consent_grant':
-      case 'user_activate':
-      case 'client_create':
+      case 'token':
+      case 'authorize':
         return AppTheme.success;
       case 'logout':
-      case 'session_revoke':
         return AppTheme.info;
-      case 'password_reset':
-      case 'password_change':
-      case 'mfa_enable':
-      case 'mfa_disable':
-        return AppTheme.warning;
-      case 'consent_revoke':
-      case 'user_suspend':
-      case 'client_delete':
+      case 'login_failed':
         return AppTheme.error;
       default:
         return AppTheme.textSecondary;
