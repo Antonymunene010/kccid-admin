@@ -42,52 +42,111 @@ class ApiClient {
 
   Future<Map<String, dynamic>> get(String endpoint,
       {Map<String, String>? queryParams}) async {
-    var uri = Uri.parse('$_baseUrl$endpoint');
-    if (queryParams != null && queryParams.isNotEmpty) {
-      uri = uri.replace(queryParameters: queryParams);
-    }
+    try {
+      var uri = Uri.parse('$_baseUrl$endpoint');
+      if (queryParams != null && queryParams.isNotEmpty) {
+        uri = uri.replace(queryParameters: queryParams);
+      }
 
-    final response = await http.get(uri, headers: _headers);
-    return _handleResponse(response);
+      final response = await http.get(uri, headers: _headers);
+      return _handleResponse(response);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: _getNetworkErrorMessage(e),
+      );
+    }
   }
 
   Future<Map<String, dynamic>> post(String endpoint,
       {Map<String, dynamic>? body}) async {
-    final uri = Uri.parse('$_baseUrl$endpoint');
-    final response = await http.post(
-      uri,
-      headers: _headers,
-      body: body != null ? jsonEncode(body) : null,
-    );
-    return _handleResponse(response);
+    try {
+      final uri = Uri.parse('$_baseUrl$endpoint');
+      final response = await http.post(
+        uri,
+        headers: _headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+      return _handleResponse(response);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: _getNetworkErrorMessage(e),
+      );
+    }
   }
 
   Future<Map<String, dynamic>> put(String endpoint,
       {Map<String, dynamic>? body}) async {
-    final uri = Uri.parse('$_baseUrl$endpoint');
-    final response = await http.put(
-      uri,
-      headers: _headers,
-      body: body != null ? jsonEncode(body) : null,
-    );
-    return _handleResponse(response);
+    try {
+      final uri = Uri.parse('$_baseUrl$endpoint');
+      final response = await http.put(
+        uri,
+        headers: _headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+      return _handleResponse(response);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: _getNetworkErrorMessage(e),
+      );
+    }
   }
 
   Future<Map<String, dynamic>> patch(String endpoint,
       {Map<String, dynamic>? body}) async {
-    final uri = Uri.parse('$_baseUrl$endpoint');
-    final response = await http.patch(
-      uri,
-      headers: _headers,
-      body: body != null ? jsonEncode(body) : null,
-    );
-    return _handleResponse(response);
+    try {
+      final uri = Uri.parse('$_baseUrl$endpoint');
+      final response = await http.patch(
+        uri,
+        headers: _headers,
+        body: body != null ? jsonEncode(body) : null,
+      );
+      return _handleResponse(response);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: _getNetworkErrorMessage(e),
+      );
+    }
   }
 
   Future<Map<String, dynamic>> delete(String endpoint) async {
-    final uri = Uri.parse('$_baseUrl$endpoint');
-    final response = await http.delete(uri, headers: _headers);
-    return _handleResponse(response);
+    try {
+      final uri = Uri.parse('$_baseUrl$endpoint');
+      final response = await http.delete(uri, headers: _headers);
+      return _handleResponse(response);
+    } on ApiException {
+      rethrow;
+    } catch (e) {
+      throw ApiException(
+        statusCode: 0,
+        message: _getNetworkErrorMessage(e),
+      );
+    }
+  }
+
+  String _getNetworkErrorMessage(Object e) {
+    final errorStr = e.toString();
+    if (errorStr.contains('XMLHttpRequest') || errorStr.contains('NetworkError')) {
+      return 'Unable to connect to server. Please check your connection.';
+    } else if (errorStr.contains('ClientException')) {
+      return 'Connection failed. Please try again.';
+    } else if (errorStr.contains('SocketException')) {
+      return 'Network error. Please check your internet connection.';
+    } else if (errorStr.contains('HandshakeException')) {
+      return 'Secure connection failed. Please try again.';
+    }
+    return 'Connection error. Please try again.';
   }
 
   Map<String, dynamic> _handleResponse(http.Response response) {

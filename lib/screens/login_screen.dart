@@ -48,7 +48,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       });
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error: ${e.toString()}';
+        // Handle XMLHttpRequest errors (CORS/network issues in web)
+        final errorStr = e.toString();
+        if (errorStr.contains('XMLHttpRequest') || errorStr.contains('NetworkError')) {
+          _errorMessage = 'Unable to connect to server. Please check your connection.';
+        } else if (errorStr.contains('ClientException')) {
+          _errorMessage = 'Connection failed. Please try again.';
+        } else {
+          _errorMessage = 'An unexpected error occurred. Please try again.';
+        }
       });
     } finally {
       if (mounted) {
