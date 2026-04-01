@@ -5,6 +5,8 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/models/models.dart';
 import '../services/api_client.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 final sessionsPageProvider = StateProvider<int>((ref) => 1);
 
@@ -118,18 +120,22 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       await apiClient.post('/kccid/v1/admin/sessions/$sessionId/revoke');
       ref.invalidate(sessionsProvider);
       if (mounted) {
+        final settingsState = ref.read(settingsProvider);
+        final lang = settingsState.settings['default_language'] as String? ?? 'en';
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Session revoked successfully'),
+          SnackBar(
+            content: Text(L10n.get('Session revoked successfully', lang)),
             backgroundColor: AppTheme.success,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
+        final settingsState = ref.read(settingsProvider);
+        final lang = settingsState.settings['default_language'] as String? ?? 'en';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to revoke session: $e'),
+            content: Text('${L10n.get('Failed to revoke session', lang)}: $e'),
             backgroundColor: AppTheme.error,
           ),
         );
@@ -147,6 +153,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   @override
   Widget build(BuildContext context) {
     final sessionsAsync = ref.watch(sessionsProvider);
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return sessionsAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -154,11 +162,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Error: $error'),
+            Text('${L10n.get('Error', lang)}: $error'),
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () => ref.invalidate(sessionsProvider),
-              child: const Text('Retry'),
+              child: Text(L10n.get('Retry', lang)),
             ),
           ],
         ),
@@ -169,19 +177,19 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (data.notice != null) ...[
-              _buildNoticeCard(context, data.notice!),
+              _buildNoticeCard(context, data.notice!, lang),
               const SizedBox(height: 24),
             ],
-            _buildMetricsRow(context, data),
+            _buildMetricsRow(context, data, lang),
             const SizedBox(height: 24),
-            _buildSessionsTable(context, data),
+            _buildSessionsTable(context, data, lang),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildNoticeCard(BuildContext context, String notice) {
+  Widget _buildNoticeCard(BuildContext context, String notice, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
@@ -197,7 +205,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                notice,
+                L10n.get(notice, lang),
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark
@@ -212,29 +220,29 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     );
   }
 
-  Widget _buildMetricsRow(BuildContext context, SessionsData data) {
+  Widget _buildMetricsRow(BuildContext context, SessionsData data, String lang) {
     return KpiCardGrid(
       children: [
         KpiCard(
-          title: 'Active Sessions',
+          title: L10n.get('Active Sessions', lang),
           value: _formatNumber(data.activeSessions),
           icon: Icons.devices,
           iconColor: AppTheme.success,
         ),
         KpiCard(
-          title: 'Unique Devices',
+          title: L10n.get('Unique Devices', lang),
           value: _formatNumber(data.uniqueDevices),
           icon: Icons.phone_android,
           iconColor: AppTheme.primaryBlue,
         ),
         KpiCard(
-          title: 'Avg Session Duration',
+          title: L10n.get('Avg Session Duration', lang),
           value: '${data.avgSessionDuration}m',
           icon: Icons.timer,
           iconColor: AppTheme.info,
         ),
         KpiCard(
-          title: 'Sessions Revoked Today',
+          title: L10n.get('Sessions Revoked Today', lang),
           value: _formatNumber(data.sessionsRevokedToday),
           icon: Icons.logout,
           iconColor: AppTheme.warning,
@@ -250,45 +258,45 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     return number.toString();
   }
 
-  Widget _buildSessionsTable(BuildContext context, SessionsData data) {
+  Widget _buildSessionsTable(BuildContext context, SessionsData data, String lang) {
     final sessions = data.sessions;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
     if (sessions.isEmpty) {
       return DataTableCard(
-        title: 'Active Sessions',
-        subtitle: 'No active sessions',
+        title: L10n.get('Active Sessions', lang),
+        subtitle: L10n.get('No data available', lang),
         onRefresh: () => ref.invalidate(sessionsProvider),
-        columns: const [
-          DataColumn(label: Text('User')),
-          DataColumn(label: Text('Client App')),
-          DataColumn(label: Text('Device')),
-          DataColumn(label: Text('Location')),
-          DataColumn(label: Text('Last Activity')),
-          DataColumn(label: Text('Status')),
+        columns: [
+          DataColumn(label: Text(L10n.get('User', lang))),
+          DataColumn(label: Text(L10n.get('Client App', lang))),
+          DataColumn(label: Text(L10n.get('Device', lang))),
+          DataColumn(label: Text(L10n.get('Location', lang))),
+          DataColumn(label: Text(L10n.get('Last Activity', lang))),
+          DataColumn(label: Text(L10n.get('Status', lang))),
         ],
         rows: const [],
       );
     }
 
     return DataTableCard(
-      title: 'Active Sessions',
-      subtitle: '${data.total} total sessions',
+      title: L10n.get('Active Sessions', lang),
+      subtitle: '${data.total} ${L10n.get('total sessions', lang)}',
       onRefresh: () => ref.invalidate(sessionsProvider),
       currentPage: data.page,
       totalPages: data.totalPages,
       onPageChanged: (newPage) {
         ref.read(sessionsPageProvider.notifier).state = newPage;
       },
-      columns: const [
-        DataColumn(label: Text('User')),
-        DataColumn(label: Text('Client App')),
-        DataColumn(label: Text('Device')),
-        DataColumn(label: Text('Location')),
-        DataColumn(label: Text('Last Activity')),
-        DataColumn(label: Text('Status')),
-        DataColumn(label: Text('Actions')),
+      columns: [
+        DataColumn(label: Text(L10n.get('User', lang))),
+        DataColumn(label: Text(L10n.get('Client App', lang))),
+        DataColumn(label: Text(L10n.get('Device', lang))),
+        DataColumn(label: Text(L10n.get('Location', lang))),
+        DataColumn(label: Text(L10n.get('Last Activity', lang))),
+        DataColumn(label: Text(L10n.get('Status', lang))),
+        DataColumn(label: Text(L10n.get('Actions', lang))),
       ],
       rows: sessions.map((session) {
         final isRevokingThis = _isRevoking && _revokingSessionId == session.id;
@@ -300,7 +308,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    session.userEmail ?? 'Unknown',
+                    session.userEmail ?? L10n.get('Unknown', lang),
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
                       color: isDark
@@ -321,7 +329,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
               ),
             ),
             DataCell(
-              StatusBadge.info(session.clientName ?? 'Unknown', small: true),
+              StatusBadge.info(session.clientName ?? L10n.get('Unknown', lang), small: true),
             ),
             DataCell(
               Column(
@@ -338,7 +346,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     ),
                   ),
                   Text(
-                    session.ipAddress ?? 'Unknown IP',
+                    session.ipAddress ?? L10n.get('Unknown IP', lang),
                     style: TextStyle(
                       fontSize: 11,
                       fontFamily: 'monospace',
@@ -363,7 +371,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    _getLocationDisplay(session),
+                    _getLocationDisplay(session, lang),
                     style: TextStyle(
                       fontSize: 13,
                       color: isDark
@@ -378,7 +386,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
               Text(
                 session.lastActivityAt != null
                     ? dateFormat.format(session.lastActivityAt!)
-                    : 'Unknown',
+                    : L10n.get('Unknown', lang),
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark
@@ -389,8 +397,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             ),
             DataCell(
               session.isActive
-                  ? StatusBadge.success('Active', small: true)
-                  : StatusBadge.error('Expired', small: true),
+                  ? StatusBadge.success(L10n.get('Active', lang), small: true)
+                  : StatusBadge.error(L10n.get('Expired', lang), small: true),
             ),
             DataCell(
               session.isActive
@@ -410,7 +418,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('Revoke'),
+                          : Text(L10n.get('Revoke', lang)),
                     )
                   : const SizedBox.shrink(),
             ),
@@ -420,13 +428,13 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
     );
   }
 
-  String _getLocationDisplay(UserSession session) {
+  String _getLocationDisplay(UserSession session, String lang) {
     if (session.region != null && session.region!.isNotEmpty && session.region != 'Unknown') {
       return session.region!;
     }
     if (session.ipAddress != null && session.ipAddress!.isNotEmpty) {
       return 'IP: ${session.ipAddress}';
     }
-    return 'Unknown';
+    return L10n.get('Unknown', lang);
   }
 }

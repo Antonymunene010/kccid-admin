@@ -6,6 +6,8 @@ import 'widgets/widgets.dart';
 import 'screens/screens.dart';
 import 'data/providers/providers.dart';
 import 'services/api_client.dart';
+import 'config/l10n.dart';
+import 'screens/settings_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -87,34 +89,21 @@ class _AppShellState extends ConsumerState<_AppShell> {
     });
   }
 
-  List<String> _pageTitles(String languageCode) {
-    if (languageCode == 'zh') {
-      return const [
-        '仪表盘',
-        '用户',
-        '客户端应用',
-        '认证',
-        '会话',
-        '安全',
-        '审计日志',
-        '设置',
-      ];
-    }
-
-    return const [
-      'Dashboard',
-      'Users',
-      'Client Apps',
-      'Authentication',
-      'Sessions',
-      'Security',
-      'Audit Logs',
-      'Settings',
+  List<String> _pageTitles(String lang) {
+    return [
+      L10n.get('Dashboard', lang),
+      L10n.get('Users', lang),
+      L10n.get('Client Apps', lang),
+      L10n.get('Authentication', lang),
+      L10n.get('Sessions', lang),
+      L10n.get('Security', lang),
+      L10n.get('Audit Logs', lang),
+      L10n.get('Settings', lang),
     ];
   }
 
-  String _userDetailsTitle(String languageCode) {
-    return languageCode == 'zh' ? '用户详情' : 'User Details';
+  String _userDetailsTitle(String lang) {
+    return L10n.get('User Details', lang);
   }
 
   @override
@@ -163,6 +152,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
       onSignOut: _handleSignOut,
       onThemeToggle: widget.onThemeToggle,
       isDarkMode: widget.themeMode == ThemeMode.dark,
+      lang: languageCode,
       child: _buildCurrentPage(),
     );
   }

@@ -6,6 +6,8 @@ import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/user_service.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 class UsersScreen extends ConsumerStatefulWidget {
   final ValueChanged<String>? onUserSelected;
@@ -27,23 +29,25 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final usersAsync = ref.watch(userListProvider);
+    final statsAsync = ref.watch(userListProvider);
     final params = ref.watch(userListParamsProvider);
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return Column(
       children: [
         SearchFilterBar(
-          searchHint: 'Search users by email, name, or ID...',
+          searchHint: L10n.get('Search users by email, name, or ID...', lang),
           onSearchChanged: (value) {
             ref.read(userListParamsProvider.notifier).state =
                 params.copyWith(search: value, page: 1);
           },
           filters: [
             FilterDropdown(
-              label: 'Status',
+              label: L10n.get('Status', lang),
               value: params.status,
-              items: const [
-                DropdownMenuItem(value: 'active', child: Text('Active')),
+              items: [
+                DropdownMenuItem(value: 'active', child: Text(L10n.get('Active', lang))),
               ],
               onChanged: (value) {
                 ref.read(userListParamsProvider.notifier).state =
@@ -56,17 +60,17 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           },
         ),
         Expanded(
-          child: usersAsync.when(
-            data: (response) => _buildUsersTable(context, response),
+          child: statsAsync.when(
+            data: (response) => _buildUsersTable(context, response, lang),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => _buildError(context, e),
+            error: (e, _) => _buildError(context, e, lang),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildUsersTable(BuildContext context, PaginatedResponse<User> response) {
+  Widget _buildUsersTable(BuildContext context, PaginatedResponse<User> response, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, yyyy');
     final params = ref.watch(userListParamsProvider);
@@ -74,8 +78,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: DataTableCard(
-        title: 'Users',
-        subtitle: '${response.total} total users',
+        title: L10n.get('Users', lang),
+        subtitle: '${response.total} ${L10n.get('total users', lang)}',
         onRefresh: () => ref.invalidate(userListProvider),
         currentPage: response.page,
         totalPages: response.lastPage,
@@ -83,12 +87,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           ref.read(userListParamsProvider.notifier).state =
               params.copyWith(page: page);
         },
-        columns: const [
-          DataColumn(label: Text('User')),
-          DataColumn(label: Text('Status')),
-          DataColumn(label: Text('Last Login')),
-          DataColumn(label: Text('Created')),
-          DataColumn(label: Text('Actions')),
+        columns: [
+          DataColumn(label: Text(L10n.get('User', lang))),
+          DataColumn(label: Text(L10n.get('Status', lang))),
+          DataColumn(label: Text(L10n.get('Last Login', lang))),
+          DataColumn(label: Text(L10n.get('Created', lang))),
+          DataColumn(label: Text(L10n.get('Actions', lang))),
         ],
         rows: response.data.map((user) {
           return DataRow(
@@ -141,12 +145,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                   ),
                 ),
               ),
-              DataCell(UserStatusBadge(status: user.status)),
+              DataCell(UserStatusBadge(status: user.status, lang: lang)),
               DataCell(
                 Text(
                   user.lastLoginAt != null
                       ? dateFormat.format(user.lastLoginAt!)
-                      : 'Never',
+                      : L10n.get('Never', lang),
                   style: TextStyle(
                     color: isDark
                         ? AppTheme.darkTextSecondary
@@ -168,33 +172,33 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.more_vert, size: 20),
                   itemBuilder: (context) => [
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'view',
                       child: Row(
                         children: [
-                          Icon(Icons.visibility, size: 18),
-                          SizedBox(width: 8),
-                          Text('View Details'),
+                          const Icon(Icons.visibility, size: 18),
+                          const SizedBox(width: 8),
+                          Text(L10n.get('View Details', lang)),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'edit',
                       child: Row(
                         children: [
-                          Icon(Icons.edit, size: 18),
-                          SizedBox(width: 8),
-                          Text('Edit'),
+                          const Icon(Icons.edit, size: 18),
+                          const SizedBox(width: 8),
+                          Text(L10n.get('Edit', lang)),
                         ],
                       ),
                     ),
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'sessions',
                       child: Row(
                         children: [
-                          Icon(Icons.devices, size: 18),
-                          SizedBox(width: 8),
-                          Text('Sessions'),
+                          const Icon(Icons.devices, size: 18),
+                          const SizedBox(width: 8),
+                          Text(L10n.get('Sessions', lang)),
                         ],
                       ),
                     ),
@@ -214,7 +218,9 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            user.status == 'suspended' ? 'Activate' : 'Suspend',
+                            L10n.get(
+                                user.status == 'suspended' ? 'Activate' : 'Suspend',
+                                lang),
                             style: TextStyle(
                               color: user.status == 'suspended'
                                   ? AppTheme.success
@@ -239,7 +245,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     );
   }
 
-  Widget _buildError(BuildContext context, Object error) {
+  Widget _buildError(BuildContext context, Object error, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Center(
@@ -253,7 +259,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'Failed to load users',
+            L10n.get('Failed to load users', lang),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -272,7 +278,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           ElevatedButton.icon(
             onPressed: () => ref.invalidate(userListProvider),
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: Text(L10n.get('Retry', lang)),
           ),
         ],
       ),

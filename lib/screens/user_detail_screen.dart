@@ -5,6 +5,8 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 class UserDetailScreen extends ConsumerWidget {
   final String userId;
@@ -15,19 +17,20 @@ class UserDetailScreen extends ConsumerWidget {
     required this.userId,
     required this.onBack,
   });
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(userDetailProvider(userId));
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return userAsync.when(
-      data: (user) => _buildContent(context, ref, user),
+      data: (user) => _buildContent(context, ref, user, lang),
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => _buildError(context, e, ref),
+      error: (e, _) => _buildError(context, e, ref, lang),
     );
   }
 
-  Widget _buildContent(BuildContext context, WidgetRef ref, User user) {
+  Widget _buildContent(BuildContext context, WidgetRef ref, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SingleChildScrollView(
@@ -35,9 +38,9 @@ class UserDetailScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildBackButton(context),
+          _buildBackButton(context, lang),
           const SizedBox(height: 16),
-          _buildHeader(context, user),
+          _buildHeader(context, user, lang),
           const SizedBox(height: 24),
           LayoutBuilder(
             builder: (context, constraints) {
@@ -49,11 +52,11 @@ class UserDetailScreen extends ConsumerWidget {
                       flex: 2,
                       child: Column(
                         children: [
-                          _buildProfileCard(context, user),
+                          _buildProfileCard(context, user, lang),
                           const SizedBox(height: 24),
-                          _buildIdentitiesCard(context, user),
+                          _buildIdentitiesCard(context, user, lang),
                           const SizedBox(height: 24),
-                          _buildSessionsCard(context, ref),
+                          _buildSessionsCard(context, ref, lang),
                         ],
                       ),
                     ),
@@ -61,9 +64,9 @@ class UserDetailScreen extends ConsumerWidget {
                     Expanded(
                       child: Column(
                         children: [
-                          _buildActionsCard(context, user),
+                          _buildActionsCard(context, user, lang),
                           const SizedBox(height: 24),
-                          _buildAuditLogCard(context, ref),
+                          _buildAuditLogCard(context, ref, lang),
                         ],
                       ),
                     ),
@@ -73,15 +76,15 @@ class UserDetailScreen extends ConsumerWidget {
 
               return Column(
                 children: [
-                  _buildProfileCard(context, user),
+                  _buildProfileCard(context, user, lang),
                   const SizedBox(height: 24),
-                  _buildActionsCard(context, user),
+                  _buildActionsCard(context, user, lang),
                   const SizedBox(height: 24),
-                  _buildIdentitiesCard(context, user),
+                  _buildIdentitiesCard(context, user, lang),
                   const SizedBox(height: 24),
-                  _buildSessionsCard(context, ref),
+                  _buildSessionsCard(context, ref, lang),
                   const SizedBox(height: 24),
-                  _buildAuditLogCard(context, ref),
+                  _buildAuditLogCard(context, ref, lang),
                 ],
               );
             },
@@ -91,15 +94,15 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBackButton(BuildContext context) {
+  Widget _buildBackButton(BuildContext context, String lang) {
     return TextButton.icon(
       onPressed: onBack,
       icon: const Icon(Icons.arrow_back, size: 18),
-      label: const Text('Back to Users'),
+      label: Text(L10n.get('Back to Users', lang)),
     );
   }
 
-  Widget _buildHeader(BuildContext context, User user) {
+  Widget _buildHeader(BuildContext context, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Row(
@@ -134,12 +137,12 @@ class UserDetailScreen extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  UserStatusBadge(status: user.status),
+                  UserStatusBadge(status: user.status, lang: lang),
                 ],
               ),
               const SizedBox(height: 4),
               Text(
-                'ID: ${user.id}',
+                '${L10n.get('ID', lang)}: ${user.id}',
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark
@@ -154,7 +157,7 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, User user) {
+  Widget _buildProfileCard(BuildContext context, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, yyyy HH:mm');
 
@@ -165,7 +168,7 @@ class UserDetailScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Profile Information',
+              L10n.get('Profile Information', lang),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -173,29 +176,30 @@ class UserDetailScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 20),
-            _buildInfoRow('Email', user.email ?? 'Not set', isDark,
+            _buildInfoRow(L10n.get('Email', lang), user.email ?? L10n.get('Not set', lang), isDark, lang,
                 verified: user.emailVerified),
-            _buildInfoRow('Phone', user.phone ?? 'Not set', isDark,
+            _buildInfoRow(L10n.get('Phone', lang), user.phone ?? L10n.get('Not set', lang), isDark, lang,
                 verified: user.phoneVerified),
-            _buildInfoRow('Name', user.name ?? 'Not set', isDark),
+            _buildInfoRow(L10n.get('Name', lang), user.name ?? L10n.get('Not set', lang), isDark, lang),
             _buildInfoRow(
-              'Last Login',
+              L10n.get('Last Login', lang),
               user.lastLoginAt != null
                   ? dateFormat.format(user.lastLoginAt!)
-                  : 'Never',
+                  : L10n.get('Never', lang),
               isDark,
+              lang,
             ),
-            _buildInfoRow('Created', dateFormat.format(user.createdAt), isDark),
-            _buildInfoRow('Updated', dateFormat.format(user.updatedAt), isDark),
+            _buildInfoRow(L10n.get('Created', lang), dateFormat.format(user.createdAt), isDark, lang),
+            _buildInfoRow(L10n.get('Updated', lang), dateFormat.format(user.updatedAt), isDark, lang),
             if (user.roles.isNotEmpty)
-              _buildInfoRow('Roles', user.roles.join(', '), isDark),
+              _buildInfoRow(L10n.get('Roles', lang), user.roles.join(', '), isDark, lang),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildInfoRow(String label, String value, bool isDark,
+  Widget _buildInfoRow(String label, String value, bool isDark, String lang,
       {bool? verified, Widget? badge}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -239,7 +243,7 @@ class UserDetailScreen extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    verified ? 'Verified' : 'Unverified',
+                    verified ? L10n.get('Verified', lang) : L10n.get('Unverified', lang),
                     style: TextStyle(
                       fontSize: 12,
                       color: verified ? AppTheme.success : AppTheme.warning,
@@ -254,7 +258,7 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildActionsCard(BuildContext context, User user) {
+  Widget _buildActionsCard(BuildContext context, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
@@ -264,7 +268,7 @@ class UserDetailScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Quick Actions',
+              L10n.get('Quick Actions', lang),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -274,21 +278,21 @@ class UserDetailScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             _buildActionButton(
               context,
-              'Edit Profile',
+              L10n.get('Edit Profile', lang),
               Icons.edit,
               AppTheme.primaryBlue,
               () {},
             ),
             _buildActionButton(
               context,
-              'Reset Password',
+              L10n.get('Reset Password', lang),
               Icons.lock_reset,
               AppTheme.warning,
               () {},
             ),
             _buildActionButton(
               context,
-              'Revoke All Sessions',
+              L10n.get('Revoke All Sessions', lang),
               Icons.devices_other,
               AppTheme.warning,
               () {},
@@ -296,7 +300,7 @@ class UserDetailScreen extends ConsumerWidget {
             if (user.status == 'suspended')
               _buildActionButton(
                 context,
-                'Activate User',
+                L10n.get('Activate User', lang),
                 Icons.check_circle,
                 AppTheme.success,
                 () {},
@@ -304,7 +308,7 @@ class UserDetailScreen extends ConsumerWidget {
             else
               _buildActionButton(
                 context,
-                'Suspend User',
+                L10n.get('Suspend User', lang),
                 Icons.block,
                 AppTheme.error,
                 () {},
@@ -342,7 +346,7 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIdentitiesCard(BuildContext context, User user) {
+  Widget _buildIdentitiesCard(BuildContext context, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, yyyy');
 
@@ -353,7 +357,7 @@ class UserDetailScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Auth Identities',
+              L10n.get('Auth Identities', lang),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -363,7 +367,7 @@ class UserDetailScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             if (user.identities.isEmpty)
               Text(
-                'No linked identities',
+                L10n.get('No linked identities', lang),
                 style: TextStyle(
                   color: isDark
                       ? AppTheme.darkTextSecondary
@@ -405,7 +409,7 @@ class UserDetailScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                'Added ${dateFormat.format(identity.createdAt)}',
+                                '${L10n.get('Added', lang)} ${dateFormat.format(identity.createdAt)}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -438,7 +442,7 @@ class UserDetailScreen extends ConsumerWidget {
     }
   }
 
-  Widget _buildSessionsCard(BuildContext context, WidgetRef ref) {
+  Widget _buildSessionsCard(BuildContext context, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final sessionsAsync = ref.watch(userSessionsProvider(userId));
 
@@ -452,7 +456,7 @@ class UserDetailScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Active Sessions',
+                  L10n.get('Active Sessions', lang),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -471,7 +475,7 @@ class UserDetailScreen extends ConsumerWidget {
             sessionsAsync.when(
               data: (sessions) => sessions.isEmpty
                   ? Text(
-                      'No active sessions',
+                      L10n.get('No active sessions', lang),
                       style: TextStyle(
                         color: isDark
                             ? AppTheme.darkTextSecondary
@@ -480,7 +484,7 @@ class UserDetailScreen extends ConsumerWidget {
                     )
                   : Column(
                       children: sessions
-                          .map((session) => _buildSessionItem(context, session))
+                          .map((session) => _buildSessionItem(context, session, lang))
                           .toList(),
                     ),
               loading: () => const Center(
@@ -489,7 +493,7 @@ class UserDetailScreen extends ConsumerWidget {
                   child: CircularProgressIndicator(),
                 ),
               ),
-              error: (e, _) => Text('Error: $e'),
+              error: (e, _) => Text('${L10n.get('Error', lang)}: $e'),
             ),
           ],
         ),
@@ -497,7 +501,7 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSessionItem(BuildContext context, UserSession session) {
+  Widget _buildSessionItem(BuildContext context, UserSession session, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
@@ -534,7 +538,7 @@ class UserDetailScreen extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  '${session.ipAddress ?? 'Unknown IP'} • ${session.region ?? 'Unknown location'}',
+                  '${session.ipAddress ?? L10n.get('Unknown IP', lang)} • ${session.region ?? L10n.get('Unknown location', lang)}',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark
@@ -544,7 +548,7 @@ class UserDetailScreen extends ConsumerWidget {
                 ),
                 if (session.lastActivityAt != null)
                   Text(
-                    'Last active: ${dateFormat.format(session.lastActivityAt!)}',
+                    '${L10n.get('Last active', lang)}: ${dateFormat.format(session.lastActivityAt!)}',
                     style: TextStyle(
                       fontSize: 11,
                       color:
@@ -557,7 +561,7 @@ class UserDetailScreen extends ConsumerWidget {
           IconButton(
             onPressed: () {},
             icon: const Icon(Icons.logout, size: 18),
-            tooltip: 'Revoke session',
+            tooltip: L10n.get('Revoke session', lang),
             color: AppTheme.error,
           ),
         ],
@@ -565,13 +569,16 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAuditLogCard(BuildContext context, WidgetRef ref) {
+  Widget _buildAuditLogCard(BuildContext context, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final logsAsync = ref.watch(userAuditLogsProvider(userId));
 
     return logsAsync.when(
       data: (logs) => ActivityList(
-        title: 'Recent Activity',
+        title: L10n.get('Recent Activity', lang),
+        viewAllLabel: L10n.get('View all', lang),
+        emptyStateLabel: L10n.get('No data available', lang),
+        lang: lang,
         items: logs
             .take(10)
             .map((log) => ActivityItem(
@@ -595,7 +602,7 @@ class UserDetailScreen extends ConsumerWidget {
       error: (e, _) => Card(
         child: Padding(
           padding: const EdgeInsets.all(20),
-          child: Text('Error loading audit logs: $e'),
+          child: Text('${L10n.get('Error', lang)}: $e'),
         ),
       ),
     );
@@ -623,19 +630,19 @@ class UserDetailScreen extends ConsumerWidget {
     }
   }
 
-  Widget _buildError(BuildContext context, Object error, WidgetRef ref) {
+  Widget _buildError(BuildContext context, Object error, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          _buildBackButton(context),
+          _buildBackButton(context, lang),
           const SizedBox(height: 24),
           Icon(Icons.error_outline, size: 48, color: AppTheme.error),
           const SizedBox(height: 16),
           Text(
-            'Failed to load user',
+            L10n.get('Failed to load user', lang),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -654,7 +661,7 @@ class UserDetailScreen extends ConsumerWidget {
           ElevatedButton.icon(
             onPressed: () => ref.invalidate(userDetailProvider(userId)),
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: Text(L10n.get('Retry', lang)),
           ),
         ],
       ),

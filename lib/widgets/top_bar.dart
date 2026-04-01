@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../services/auth_service.dart';
+import '../config/l10n.dart';
 
 class TopBar extends StatelessWidget {
   final String title;
@@ -8,6 +9,7 @@ class TopBar extends StatelessWidget {
   final VoidCallback onSignOut;
   final ValueChanged<bool> onThemeToggle;
   final bool isDarkMode;
+  final String lang;
   final Widget? trailing;
 
   const TopBar({
@@ -17,6 +19,7 @@ class TopBar extends StatelessWidget {
     required this.onSignOut,
     required this.onThemeToggle,
     required this.isDarkMode,
+    required this.lang,
     this.trailing,
   });
 
@@ -56,7 +59,7 @@ class TopBar extends StatelessWidget {
           const SizedBox(width: 8),
           _buildThemeToggle(isDark),
           const SizedBox(width: 16),
-          _buildUserMenu(context, isDark),
+          _buildUserMenu(context, isDark, lang),
         ],
       ),
     );
@@ -69,12 +72,12 @@ class TopBar extends StatelessWidget {
         Icons.search,
         color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
       ),
-      tooltip: 'Search',
+      tooltip: L10n.get('Search', lang),
     );
   }
 
   Widget _buildNotificationButton(bool isDark) {
-    return _NotificationMenu(isDark: isDark);
+    return _NotificationMenu(isDark: isDark, lang: lang);
   }
 
   Widget _buildThemeToggle(bool isDark) {
@@ -84,11 +87,11 @@ class TopBar extends StatelessWidget {
         isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
         color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
       ),
-      tooltip: isDarkMode ? 'Light mode' : 'Dark mode',
+      tooltip: isDarkMode ? L10n.get('Light mode', lang) : L10n.get('Dark mode', lang),
     );
   }
 
-  Widget _buildUserMenu(BuildContext context, bool isDark) {
+  Widget _buildUserMenu(BuildContext context, bool isDark, String lang) {
     return PopupMenuButton<String>(
       offset: const Offset(0, 48),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -167,7 +170,7 @@ class TopBar extends StatelessWidget {
                     isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
               ),
               const SizedBox(width: 12),
-              const Text('Profile'),
+              Text(L10n.get('Profile', lang)),
             ],
           ),
         ),
@@ -182,7 +185,7 @@ class TopBar extends StatelessWidget {
                     isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
               ),
               const SizedBox(width: 12),
-              const Text('Settings'),
+              Text(L10n.get('Settings', lang)),
             ],
           ),
         ),
@@ -198,7 +201,7 @@ class TopBar extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Text(
-                'Sign out',
+                L10n.get('Sign out', lang),
                 style: TextStyle(color: AppTheme.error),
               ),
             ],
@@ -216,8 +219,9 @@ class TopBar extends StatelessWidget {
 
 class _NotificationMenu extends StatefulWidget {
   final bool isDark;
+  final String lang;
   
-  const _NotificationMenu({required this.isDark});
+  const _NotificationMenu({required this.isDark, required this.lang});
 
   @override
   State<_NotificationMenu> createState() => _NotificationMenuState();
@@ -252,7 +256,7 @@ class _NotificationMenuState extends State<_NotificationMenu> {
     return PopupMenuButton<String>(
       offset: const Offset(0, 48),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-      tooltip: 'Notifications',
+      tooltip: L10n.get('Notifications', widget.lang),
       onSelected: _dismissNotification,
       icon: Stack(
         clipBehavior: Clip.none,
@@ -282,7 +286,7 @@ class _NotificationMenuState extends State<_NotificationMenu> {
             PopupMenuItem(
               enabled: false,
               child: Text(
-                'No new notifications',
+                L10n.get('No new notifications', widget.lang),
                 style: TextStyle(
                   color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
                 ),
@@ -295,7 +299,7 @@ class _NotificationMenuState extends State<_NotificationMenu> {
           PopupMenuItem(
             enabled: false,
             child: Text(
-              'Recent Notifications',
+              L10n.get('Recent Notifications', widget.lang),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 color: widget.isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
@@ -318,7 +322,7 @@ class _NotificationMenuState extends State<_NotificationMenu> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          notify['title']!,
+                          L10n.get(notify['title']!, widget.lang),
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
@@ -328,7 +332,7 @@ class _NotificationMenuState extends State<_NotificationMenu> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          notify['subtitle']!,
+                          L10n.get(notify['subtitle']!, widget.lang),
                           style: TextStyle(
                             fontSize: 12,
                             color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,

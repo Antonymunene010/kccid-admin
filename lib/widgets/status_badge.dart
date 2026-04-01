@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../config/l10n.dart';
 
 enum BadgeVariant { success, warning, error, info, neutral }
 
@@ -121,18 +122,19 @@ class StatusBadge extends StatelessWidget {
 
 class UserStatusBadge extends StatelessWidget {
   final String status;
+  final String lang;
 
-  const UserStatusBadge({super.key, required this.status});
+  const UserStatusBadge({super.key, required this.status, this.lang = 'en'});
 
   @override
   Widget build(BuildContext context) {
     switch (status.toLowerCase()) {
       case 'active':
-        return StatusBadge.success('Active', icon: Icons.check_circle_outline);
+        return StatusBadge.success(L10n.get('Active', lang), icon: Icons.check_circle_outline);
       case 'suspended':
-        return StatusBadge.error('Suspended', icon: Icons.block);
+        return StatusBadge.error(L10n.get('Suspended', lang), icon: Icons.block);
       case 'pending':
-        return StatusBadge.warning('Pending', icon: Icons.schedule);
+        return StatusBadge.warning(L10n.get('Pending', lang), icon: Icons.schedule);
       default:
         return StatusBadge(label: status);
     }
@@ -141,18 +143,19 @@ class UserStatusBadge extends StatelessWidget {
 
 class EnvironmentBadge extends StatelessWidget {
   final String environment;
+  final String lang;
 
-  const EnvironmentBadge({super.key, required this.environment});
+  const EnvironmentBadge({super.key, required this.environment, this.lang = 'en'});
 
   @override
   Widget build(BuildContext context) {
     switch (environment.toLowerCase()) {
       case 'production':
-        return StatusBadge.success('Production');
+        return StatusBadge.success(L10n.get('Production', lang));
       case 'staging':
-        return StatusBadge.warning('Staging');
+        return StatusBadge.warning(L10n.get('Staging', lang));
       case 'development':
-        return StatusBadge.info('Development');
+        return StatusBadge.info(L10n.get('Development', lang));
       default:
         return StatusBadge(label: environment);
     }
@@ -161,20 +164,21 @@ class EnvironmentBadge extends StatelessWidget {
 
 class SeverityBadge extends StatelessWidget {
   final String severity;
+  final String lang;
 
-  const SeverityBadge({super.key, required this.severity});
+  const SeverityBadge({super.key, required this.severity, this.lang = 'en'});
 
   @override
   Widget build(BuildContext context) {
     switch (severity.toLowerCase()) {
       case 'critical':
-        return StatusBadge.error('Critical', icon: Icons.error);
+        return StatusBadge.error(L10n.get('Critical', lang), icon: Icons.error);
       case 'high':
-        return StatusBadge.error('High');
+        return StatusBadge.error(L10n.get('High', lang));
       case 'medium':
-        return StatusBadge.warning('Medium');
+        return StatusBadge.warning(L10n.get('Medium', lang));
       case 'low':
-        return StatusBadge.info('Low');
+        return StatusBadge.info(L10n.get('Low', lang));
       default:
         return StatusBadge(label: severity);
     }

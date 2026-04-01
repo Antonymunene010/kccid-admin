@@ -8,6 +8,8 @@ import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/user_service.dart';
 import '../services/audit_service.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 class AuditLogsScreen extends ConsumerStatefulWidget {
   const AuditLogsScreen({super.key});
@@ -21,21 +23,26 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
   Widget build(BuildContext context) {
     final logsAsync = ref.watch(auditLogListProvider);
     final params = ref.watch(auditLogParamsProvider);
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return Column(
       children: [
         SearchFilterBar(
+          searchHint: L10n.get('Search logs...', lang),
+          searchLabel: L10n.get('Search', lang),
+          clearLabel: L10n.get('Clear', lang),
           filters: [
             FilterDropdown(
-              label: 'Action',
+              label: L10n.get('Action', lang),
               value: params.action,
               width: 180,
-              items: const [
-                DropdownMenuItem(value: 'login', child: Text('Login')),
-                DropdownMenuItem(value: 'login_failed', child: Text('Login Failed')),
-                DropdownMenuItem(value: 'token', child: Text('Token Exchange')),
-                DropdownMenuItem(value: 'authorize', child: Text('Authorize')),
-                DropdownMenuItem(value: 'logout', child: Text('Logout')),
+              items: [
+                DropdownMenuItem(value: 'login', child: Text(L10n.get('Login', lang))),
+                DropdownMenuItem(value: 'login_failed', child: Text(L10n.get('Login Failed', lang))),
+                DropdownMenuItem(value: 'token', child: Text(L10n.get('Token Exchange', lang))),
+                DropdownMenuItem(value: 'authorize', child: Text(L10n.get('Authorize', lang))),
+                DropdownMenuItem(value: 'logout', child: Text(L10n.get('Logout', lang))),
               ],
               onChanged: (value) {
                 ref.read(auditLogParamsProvider.notifier).state =
@@ -43,11 +50,11 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
               },
             ),
             FilterDropdown(
-              label: 'Status',
+              label: L10n.get('Status', lang),
               value: params.success?.toString(),
-              items: const [
-                DropdownMenuItem(value: 'true', child: Text('Success')),
-                DropdownMenuItem(value: 'false', child: Text('Failed')),
+              items: [
+                DropdownMenuItem(value: 'true', child: Text(L10n.get('Success', lang))),
+                DropdownMenuItem(value: 'false', child: Text(L10n.get('Failed', lang))),
               ],
               onChanged: (value) {
                 ref.read(auditLogParamsProvider.notifier).state = params.copyWith(
@@ -72,16 +79,16 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                   }
                 },
                 icon: const Icon(Icons.download, size: 18),
-                label: const Text('Export'),
+                label: Text(L10n.get('Export', lang)),
               ),
             ],
           ),
         ),
         Expanded(
           child: logsAsync.when(
-            data: (response) => _buildLogsTable(context, response),
+            data: (response) => _buildLogsTable(context, response, lang),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => _buildError(context, e),
+            error: (e, _) => _buildError(context, e, lang),
           ),
         ),
       ],
@@ -89,7 +96,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
   }
 
   Widget _buildLogsTable(
-      BuildContext context, PaginatedResponse<AuditLog> response) {
+      BuildContext context, PaginatedResponse<AuditLog> response, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, yyyy HH:mm:ss');
     final params = ref.watch(auditLogParamsProvider);
@@ -97,8 +104,8 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: DataTableCard(
-        title: 'Audit Logs',
-        subtitle: '${response.total} total entries',
+        title: L10n.get('Audit Logs', lang),
+        subtitle: '${response.total} ${L10n.get('total entries', lang)}',
         onRefresh: () => ref.invalidate(auditLogListProvider),
         currentPage: response.page,
         totalPages: response.lastPage,
@@ -106,14 +113,14 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
           ref.read(auditLogParamsProvider.notifier).state =
               params.copyWith(page: page);
         },
-        columns: const [
-          DataColumn(label: Text('Timestamp')),
-          DataColumn(label: Text('Action')),
-          DataColumn(label: Text('Actor')),
-          DataColumn(label: Text('Target')),
-          DataColumn(label: Text('IP Address')),
-          DataColumn(label: Text('Status')),
-          DataColumn(label: Text('Details')),
+        columns: [
+          DataColumn(label: Text(L10n.get('Timestamp', lang))),
+          DataColumn(label: Text(L10n.get('Action', lang))),
+          DataColumn(label: Text(L10n.get('Actor', lang))),
+          DataColumn(label: Text(L10n.get('Target', lang))),
+          DataColumn(label: Text(L10n.get('IP Address', lang))),
+          DataColumn(label: Text(L10n.get('Status', lang))),
+          DataColumn(label: Text(L10n.get('Details', lang))),
         ],
         rows: response.data.map((log) {
           return DataRow(
@@ -229,12 +236,12 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
               ),
               DataCell(
                 log.success
-                    ? StatusBadge.success('Success', small: true)
-                    : StatusBadge.error('Failed', small: true),
+                    ? StatusBadge.success(L10n.get('Success', lang), small: true)
+                    : StatusBadge.error(L10n.get('Failed', lang), small: true),
               ),
               DataCell(
                 IconButton(
-                  onPressed: () => _showLogDetail(context, log),
+                  onPressed: () => _showLogDetail(context, log, lang),
                   icon: const Icon(Icons.info_outline, size: 18),
                   tooltip: 'View details',
                 ),
@@ -276,7 +283,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
     }
   }
 
-  Widget _buildError(BuildContext context, Object error) {
+  Widget _buildError(BuildContext context, Object error, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Center(
@@ -286,7 +293,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
           Icon(Icons.error_outline, size: 48, color: AppTheme.error),
           const SizedBox(height: 16),
           Text(
-            'Failed to load audit logs',
+            L10n.get('Failed to load audit logs', lang),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -305,14 +312,14 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
           ElevatedButton.icon(
             onPressed: () => ref.invalidate(auditLogListProvider),
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: Text(L10n.get('Retry', lang)),
           ),
         ],
       ),
     );
   }
 
-  void _showLogDetail(BuildContext context, AuditLog log) {
+  void _showLogDetail(BuildContext context, AuditLog log, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, yyyy HH:mm:ss');
 
@@ -336,33 +343,33 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _buildDetailRow('ID', log.id, isDark),
+                _buildDetailRow(L10n.get('ID', lang), log.id, isDark),
                 _buildDetailRow(
-                    'Timestamp', dateFormat.format(log.createdAt), isDark),
-                _buildDetailRow('Actor', log.actorDisplay, isDark),
+                    L10n.get('Timestamp', lang), dateFormat.format(log.createdAt), isDark),
+                _buildDetailRow(L10n.get('Actor', lang), log.actorDisplay, isDark),
                 if (log.actorId != null)
-                  _buildDetailRow('Actor ID', log.actorId!, isDark),
+                  _buildDetailRow(L10n.get('Actor ID', lang), log.actorId!, isDark),
                 if (log.targetType != null)
-                  _buildDetailRow('Target Type', log.targetType!, isDark),
+                  _buildDetailRow(L10n.get('Target Type', lang), log.targetType!, isDark),
                 if (log.targetId != null)
-                  _buildDetailRow('Target ID', log.targetId!, isDark),
+                  _buildDetailRow(L10n.get('Target ID', lang), log.targetId!, isDark),
                 if (log.clientId != null)
-                  _buildDetailRow('Client ID', log.clientId!, isDark),
-                _buildDetailRow('IP Address', log.ipAddress ?? 'Unknown', isDark),
+                  _buildDetailRow(L10n.get('Client ID', lang), log.clientId!, isDark),
+                _buildDetailRow(L10n.get('IP Address', lang), log.ipAddress ?? L10n.get('Unknown', lang), isDark),
                 if (log.region != null)
-                  _buildDetailRow('Region', log.region!, isDark),
+                  _buildDetailRow(L10n.get('Region', lang), log.region!, isDark),
                 if (log.userAgent != null)
-                  _buildDetailRow('User Agent', log.userAgent!, isDark),
-                _buildDetailRow('Status', null, isDark,
+                  _buildDetailRow(L10n.get('User Agent', lang), log.userAgent!, isDark),
+                _buildDetailRow(L10n.get('Status', lang), null, isDark,
                     widget: log.success
-                        ? StatusBadge.success('Success')
-                        : StatusBadge.error('Failed')),
+                        ? StatusBadge.success(L10n.get('Success', lang))
+                        : StatusBadge.error(L10n.get('Failed', lang))),
                 if (log.errorMessage != null)
-                  _buildDetailRow('Error', log.errorMessage!, isDark),
+                  _buildDetailRow(L10n.get('Error', lang), log.errorMessage!, isDark),
                 if (log.metadata != null && log.metadata!.isNotEmpty) ...[
                   const SizedBox(height: 16),
                   Text(
-                    'Metadata',
+                    L10n.get('Metadata', lang),
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
@@ -399,7 +406,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(L10n.get('Close', lang)),
           ),
         ],
       ),

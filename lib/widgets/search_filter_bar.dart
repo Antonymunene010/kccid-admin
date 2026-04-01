@@ -4,6 +4,8 @@ import '../theme/app_theme.dart';
 class SearchFilterBar extends StatelessWidget {
   final String? searchHint;
   final String? searchValue;
+  final String searchLabel;
+  final String clearLabel;
   final ValueChanged<String>? onSearchChanged;
   final List<FilterDropdown> filters;
   final VoidCallback? onClearFilters;
@@ -13,6 +15,8 @@ class SearchFilterBar extends StatelessWidget {
     super.key,
     this.searchHint,
     this.searchValue,
+    this.searchLabel = 'Search...',
+    this.clearLabel = 'Clear',
     this.onSearchChanged,
     this.filters = const [],
     this.onClearFilters,
@@ -40,7 +44,7 @@ class SearchFilterBar extends StatelessWidget {
               flex: 2,
               child: TextField(
                 decoration: InputDecoration(
-                  hintText: searchHint ?? 'Search...',
+                  hintText: searchHint ?? searchLabel,
                   prefixIcon: const Icon(Icons.search, size: 20),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -61,7 +65,7 @@ class SearchFilterBar extends StatelessWidget {
             TextButton.icon(
               onPressed: onClearFilters,
               icon: const Icon(Icons.clear_all, size: 18),
-              label: const Text('Clear'),
+              label: Text(clearLabel),
             ),
           if (trailing != null) ...[
             const Spacer(),
@@ -78,6 +82,7 @@ class FilterDropdown extends StatelessWidget {
   final String? value;
   final List<DropdownMenuItem<String>> items;
   final ValueChanged<String?>? onChanged;
+  final String allLabel;
   final double width;
 
   const FilterDropdown({
@@ -86,6 +91,7 @@ class FilterDropdown extends StatelessWidget {
     this.value,
     required this.items,
     this.onChanged,
+    this.allLabel = 'All',
     this.width = 150,
   });
 
@@ -109,7 +115,7 @@ class FilterDropdown extends StatelessWidget {
           DropdownMenuItem<String>(
             value: null,
             child: Text(
-              'All',
+              allLabel,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color:

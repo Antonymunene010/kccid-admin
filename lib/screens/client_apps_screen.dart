@@ -7,6 +7,8 @@ import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/user_service.dart';
 import '../services/client_app_service.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 class ClientAppsScreen extends ConsumerStatefulWidget {
   const ClientAppsScreen({super.key});
@@ -20,23 +22,28 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
   Widget build(BuildContext context) {
     final clientsAsync = ref.watch(clientAppListProvider);
     final params = ref.watch(clientAppListParamsProvider);
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return Column(
       children: [
         SearchFilterBar(
-          searchHint: 'Search client apps...',
+          searchHint: L10n.get('Search client apps...', lang),
+          searchLabel: L10n.get('Search', lang),
+          clearLabel: L10n.get('Clear', lang),
           onSearchChanged: (value) {
             ref.read(clientAppListParamsProvider.notifier).state =
                 params.copyWith(search: value, page: 1);
           },
           filters: [
             FilterDropdown(
-              label: 'Status',
+              label: L10n.get('Status', lang),
               value: params.status,
-              items: const [
-                DropdownMenuItem(value: 'active', child: Text('Active')),
-                DropdownMenuItem(value: 'inactive', child: Text('Inactive')),
-                DropdownMenuItem(value: 'suspended', child: Text('Suspended')),
+              allLabel: L10n.get('All', lang),
+              items: [
+                DropdownMenuItem(value: 'active', child: Text(L10n.get('Active', lang))),
+                DropdownMenuItem(value: 'inactive', child: Text(L10n.get('Inactive', lang))),
+                DropdownMenuItem(value: 'suspended', child: Text(L10n.get('Suspended', lang))),
               ],
               onChanged: (value) {
                 ref.read(clientAppListParamsProvider.notifier).state =
@@ -44,12 +51,13 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
               },
             ),
             FilterDropdown(
-              label: 'Environment',
+              label: L10n.get('Environment', lang),
               value: params.environment,
-              items: const [
-                DropdownMenuItem(value: 'production', child: Text('Production')),
-                DropdownMenuItem(value: 'staging', child: Text('Staging')),
-                DropdownMenuItem(value: 'development', child: Text('Development')),
+              allLabel: L10n.get('All', lang),
+              items: [
+                DropdownMenuItem(value: 'production', child: Text(L10n.get('Production', lang))),
+                DropdownMenuItem(value: 'staging', child: Text(L10n.get('Staging', lang))),
+                DropdownMenuItem(value: 'development', child: Text(L10n.get('Development', lang))),
               ],
               onChanged: (value) {
                 ref.read(clientAppListParamsProvider.notifier).state =
@@ -62,16 +70,16 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                 ClientAppListParams();
           },
           trailing: ElevatedButton.icon(
-            onPressed: () => _showCreateClientDialog(context),
+            onPressed: () => _showCreateClientDialog(context, lang),
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('New Client'),
+            label: Text(L10n.get('New Client', lang)),
           ),
         ),
         Expanded(
           child: clientsAsync.when(
-            data: (response) => _buildClientsGrid(context, response),
+            data: (response) => _buildClientsGrid(context, response, lang),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => _buildError(context, e),
+            error: (e, _) => _buildError(context, e, lang),
           ),
         ),
       ],
@@ -79,11 +87,11 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
   }
 
   Widget _buildClientsGrid(
-      BuildContext context, PaginatedResponse<ClientApp> response) {
+      BuildContext context, PaginatedResponse<ClientApp> response, String lang) {
     final params = ref.watch(clientAppListParamsProvider);
 
     if (response.data.isEmpty) {
-      return _buildEmptyState(context);
+      return _buildEmptyState(context, lang);
     }
 
     return SingleChildScrollView(
@@ -108,7 +116,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                       crossAxisCount;
                   return SizedBox(
                     width: width,
-                    child: _buildClientCard(context, client),
+                    child: _buildClientCard(context, client, lang),
                   );
                 }).toList(),
               );
@@ -116,20 +124,20 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
           ),
           if (response.lastPage > 1) ...[
             const SizedBox(height: 24),
-            _buildPagination(response, params),
+            _buildPagination(response, params, lang),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildClientCard(BuildContext context, ClientApp client) {
+  Widget _buildClientCard(BuildContext context, ClientApp client, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final numberFormat = NumberFormat('#,###');
 
     return Card(
       child: InkWell(
-        onTap: () => _showClientDetail(context, client),
+        onTap: () => _showClientDetail(context, client, lang),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(20),
@@ -188,51 +196,52 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                   PopupMenuButton<String>(
                     icon: const Icon(Icons.more_vert, size: 20),
                     itemBuilder: (context) => [
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'view',
                         child: Row(
                           children: [
-                            Icon(Icons.visibility, size: 18),
-                            SizedBox(width: 8),
-                            Text('View Details'),
+                            const Icon(Icons.visibility, size: 18),
+                            const SizedBox(width: 8),
+                            Text(L10n.get('View Details', lang)),
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'edit',
                         child: Row(
                           children: [
-                            Icon(Icons.edit, size: 18),
-                            SizedBox(width: 8),
-                            Text('Edit'),
+                            const Icon(Icons.edit, size: 18),
+                            const SizedBox(width: 8),
+                            Text(L10n.get('Edit', lang)),
                           ],
                         ),
                       ),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'rotate',
                         child: Row(
                           children: [
-                            Icon(Icons.refresh, size: 18),
-                            SizedBox(width: 8),
-                            Text('Rotate Secret'),
+                            const Icon(Icons.refresh, size: 18),
+                            const SizedBox(width: 8),
+                            Text(L10n.get('Rotate Secret', lang)),
                           ],
                         ),
                       ),
                       const PopupMenuDivider(),
-                      const PopupMenuItem(
+                      PopupMenuItem(
                         value: 'delete',
                         child: Row(
                           children: [
-                            Icon(Icons.delete, size: 18, color: AppTheme.error),
-                            SizedBox(width: 8),
-                            Text('Delete', style: TextStyle(color: AppTheme.error)),
+                            const Icon(Icons.delete, size: 18, color: AppTheme.error),
+                            const SizedBox(width: 8),
+                            Text(L10n.get('Delete', lang),
+                                style: const TextStyle(color: AppTheme.error)),
                           ],
                         ),
                       ),
                     ],
                     onSelected: (value) {
                       if (value == 'view') {
-                        _showClientDetail(context, client);
+                        _showClientDetail(context, client, lang);
                       }
                     },
                   ),
@@ -241,9 +250,9 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  UserStatusBadge(status: client.status),
+                  UserStatusBadge(status: client.status, lang: lang),
                   const SizedBox(width: 8),
-                  EnvironmentBadge(environment: client.environment),
+                  EnvironmentBadge(environment: client.environment, lang: lang),
                 ],
               ),
               const SizedBox(height: 16),
@@ -252,7 +261,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                   Expanded(
                     child: _buildMetric(
                       context,
-                      'Active Users',
+                      L10n.get('Active Users', lang),
                       numberFormat.format(client.activeUsers),
                       Icons.people_outline,
                     ),
@@ -260,7 +269,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                   Expanded(
                     child: _buildMetric(
                       context,
-                      'Requests Today',
+                      L10n.get('Requests Today', lang),
                       numberFormat.format(client.authRequestsToday),
                       Icons.login,
                     ),
@@ -280,15 +289,15 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                         : AppTheme.success,
                   ),
                   const SizedBox(width: 4),
-                  Text(
-                    '${client.failureRate.toStringAsFixed(1)}% failure rate',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: client.failureRate > 5
-                          ? AppTheme.warning
-                          : AppTheme.success,
-                    ),
+                Text(
+                  '${client.failureRate.toStringAsFixed(1)}% ${L10n.get('failure rate', lang)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: client.failureRate > 5
+                        ? AppTheme.warning
+                        : AppTheme.success,
                   ),
+                ),
                 ],
               ),
               if (client.scopes.isNotEmpty) ...[
@@ -346,7 +355,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
   }
 
   Widget _buildPagination(
-      PaginatedResponse<ClientApp> response, ClientAppListParams params) {
+      PaginatedResponse<ClientApp> response, ClientAppListParams params, String lang) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
@@ -359,7 +368,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
               : null,
           icon: const Icon(Icons.chevron_left),
         ),
-        Text('Page ${response.page} of ${response.lastPage}'),
+        Text('${L10n.get('Page', lang)} ${response.page} ${L10n.get('of', lang)} ${response.lastPage}'),
         IconButton(
           onPressed: response.page < response.lastPage
               ? () {
@@ -373,7 +382,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context) {
+  Widget _buildEmptyState(BuildContext context, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Center(
@@ -387,32 +396,25 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            'No client apps found',
+            L10n.get('No data available', lang),
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w500,
               color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Create your first client app to get started',
-            style: TextStyle(
-              color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-            ),
-          ),
           const SizedBox(height: 24),
           ElevatedButton.icon(
-            onPressed: () => _showCreateClientDialog(context),
+            onPressed: () => _showCreateClientDialog(context, lang),
             icon: const Icon(Icons.add),
-            label: const Text('Create Client App'),
+            label: Text(L10n.get('New Client', lang)),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildError(BuildContext context, Object error) {
+  Widget _buildError(BuildContext context, Object error, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Center(
@@ -422,7 +424,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
           Icon(Icons.error_outline, size: 48, color: AppTheme.error),
           const SizedBox(height: 16),
           Text(
-            'Failed to load client apps',
+            L10n.get('Failed to load dashboard stats', lang),
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w500,
@@ -441,30 +443,31 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
           ElevatedButton.icon(
             onPressed: () => ref.invalidate(clientAppListProvider),
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: Text(L10n.get('Retry', lang)),
           ),
         ],
       ),
     );
   }
 
-  void _showCreateClientDialog(BuildContext context) {
+  void _showCreateClientDialog(BuildContext context, String lang) {
     showDialog(
       context: context,
-      builder: (context) => const _CreateClientDialog(),
+      builder: (context) => _CreateClientDialog(lang: lang),
     );
   }
 
-  void _showClientDetail(BuildContext context, ClientApp client) {
+  void _showClientDetail(BuildContext context, ClientApp client, String lang) {
     showDialog(
       context: context,
-      builder: (context) => _ClientDetailDialog(client: client),
+      builder: (context) => _ClientDetailDialog(client: client, lang: lang),
     );
   }
 }
 
 class _CreateClientDialog extends ConsumerStatefulWidget {
-  const _CreateClientDialog();
+  final String lang;
+  const _CreateClientDialog({required this.lang});
 
   @override
   ConsumerState<_CreateClientDialog> createState() => _CreateClientDialogState();
@@ -497,7 +500,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
 
     if (_isCreated) {
       return AlertDialog(
-        title: const Text('Client App Created'),
+        title: Text(L10n.get('Client App Created', widget.lang)),
         content: SizedBox(
           width: 500,
           child: Column(
@@ -517,7 +520,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Successfully created! Please copy your credentials now. You will not be able to see the secret again.',
+                        L10n.get('Successfully created! Please copy your credentials now. You will not be able to see the secret again.', widget.lang),
                         style: TextStyle(
                           color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
                           fontSize: 13,
@@ -528,14 +531,14 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 ),
               ),
               const SizedBox(height: 24),
-              _buildCodeSnippet('KCC ID URL (Issuer)', 'https://kccid.plenor.com/kccid/v1', isDark),
+              _buildCodeSnippet(L10n.get('KCC ID URL (Issuer)', widget.lang), 'https://kccid.plenor.com/kccid/v1', isDark),
               const SizedBox(height: 16),
-              _buildCodeSnippet('Client ID', _generatedClientId, isDark),
+              _buildCodeSnippet(L10n.get('Client ID', widget.lang), _generatedClientId, isDark),
               const SizedBox(height: 16),
-              _buildCodeSnippet('Client Secret', _generatedClientSecret, isDark),
+              _buildCodeSnippet(L10n.get('Client Secret', widget.lang), _generatedClientSecret, isDark),
               const SizedBox(height: 24),
               Text(
-                '⚠️ Important Next Step',
+                L10n.get('Important Next Step', widget.lang),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
@@ -543,7 +546,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Add this Client ID to your KCC_ID_AUDIENCES environment variable in the identity server configuration for it to be fully active and authorized.',
+                L10n.get('Add this Client ID to your KCC_ID_AUDIENCES environment variable in the identity server configuration for it to be fully active and authorized.', widget.lang),
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
@@ -556,14 +559,14 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
         actions: [
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
+            child: Text(L10n.get('Done', widget.lang)),
           ),
         ],
       );
     }
 
     return AlertDialog(
-      title: const Text('Create Client App'),
+      title: Text(L10n.get('Create Client App', widget.lang)),
       content: SizedBox(
         width: 500,
         child: Form(
@@ -575,8 +578,8 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
               children: [
                 TextFormField(
                   controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'App Name',
+                  decoration: InputDecoration(
+                    labelText: L10n.get('App Name', widget.lang),
                     hintText: 'My Application',
                   ),
                   validator: (value) {
@@ -589,8 +592,8 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _descriptionController,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (optional)',
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Description (optional)', widget.lang),
                     hintText: 'Brief description of your app',
                   ),
                   maxLines: 2,
@@ -598,15 +601,15 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   value: _environment,
-                  decoration: const InputDecoration(
-                    labelText: 'Environment',
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Environment', widget.lang),
                   ),
-                  items: const [
+                  items: [
                     DropdownMenuItem(
-                        value: 'development', child: Text('Development')),
-                    DropdownMenuItem(value: 'staging', child: Text('Staging')),
+                        value: 'development', child: Text(L10n.get('Development', widget.lang))),
+                    DropdownMenuItem(value: 'staging', child: Text(L10n.get('Staging', widget.lang))),
                     DropdownMenuItem(
-                        value: 'production', child: Text('Production')),
+                        value: 'production', child: Text(L10n.get('Production', widget.lang))),
                   ],
                   onChanged: (value) {
                     setState(() {
@@ -617,8 +620,8 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 const SizedBox(height: 16),
                 TextFormField(
                   controller: _redirectUriController,
-                  decoration: const InputDecoration(
-                    labelText: 'Redirect URI',
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Redirect URI', widget.lang),
                     hintText: 'https://myapp.com/callback',
                   ),
                   validator: (value) {
@@ -630,7 +633,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Scopes',
+                  L10n.get('Scopes', widget.lang),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
@@ -666,7 +669,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(L10n.get('Cancel', widget.lang)),
         ),
         ElevatedButton(
           onPressed: _isLoading ? null : () async {
@@ -704,7 +707,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
           },
           child: _isLoading 
             ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) 
-            : const Text('Create'),
+            : Text(L10n.get('Create', widget.lang)),
         ),
       ],
     );
@@ -747,8 +750,9 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
 
 class _ClientDetailDialog extends StatelessWidget {
   final ClientApp client;
+  final String lang;
 
-  const _ClientDetailDialog({required this.client});
+  const _ClientDetailDialog({required this.client, required this.lang});
 
   @override
   Widget build(BuildContext context) {
@@ -786,23 +790,23 @@ class _ClientDetailDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildDetailRow('Client ID', client.clientId, isDark),
-              _buildDetailRow('Status', null, isDark,
-                  widget: UserStatusBadge(status: client.status)),
-              _buildDetailRow('Environment', null, isDark,
-                  widget: EnvironmentBadge(environment: client.environment)),
+              _buildMetricDetailRow(L10n.get('Client ID', lang), client.clientId, isDark),
+              _buildMetricDetailRow(L10n.get('Status', lang), null, isDark,
+                  widget: UserStatusBadge(status: client.status, lang: lang)),
+              _buildMetricDetailRow(L10n.get('Environment', lang), null, isDark,
+                  widget: EnvironmentBadge(environment: client.environment, lang: lang)),
               if (client.description != null)
-                _buildDetailRow('Description', client.description!, isDark),
-              _buildDetailRow(
-                  'Created', dateFormat.format(client.createdAt), isDark),
-              _buildDetailRow(
-                  'Updated', dateFormat.format(client.updatedAt), isDark),
+                _buildMetricDetailRow(L10n.get('Description', lang), client.description!, isDark),
+              _buildMetricDetailRow(
+                  L10n.get('Created', lang), dateFormat.format(client.createdAt), isDark),
+              _buildMetricDetailRow(
+                  L10n.get('Updated', lang), dateFormat.format(client.updatedAt), isDark),
               if (client.lastUsedAt != null)
-                _buildDetailRow(
-                    'Last Used', dateFormat.format(client.lastUsedAt!), isDark),
+                _buildMetricDetailRow(
+                    L10n.get('Last Active', lang), dateFormat.format(client.lastUsedAt!), isDark),
               const SizedBox(height: 16),
               Text(
-                'Redirect URIs',
+                L10n.get('Redirect URIs', lang),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -826,7 +830,7 @@ class _ClientDetailDialog extends StatelessWidget {
                   )),
               const SizedBox(height: 16),
               Text(
-                'Scopes',
+                L10n.get('Scopes', lang),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w500,
@@ -850,17 +854,17 @@ class _ClientDetailDialog extends StatelessWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Close'),
+          child: Text(L10n.get('Close', lang)),
         ),
         ElevatedButton(
           onPressed: () {},
-          child: const Text('Edit'),
+          child: Text(L10n.get('Edit', lang)),
         ),
       ],
     );
   }
 
-  Widget _buildDetailRow(String label, String? value, bool isDark,
+  Widget _buildMetricDetailRow(String label, String? value, bool isDark,
       {Widget? widget}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),

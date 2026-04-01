@@ -13,6 +13,7 @@ class DashboardShell extends StatefulWidget {
   final VoidCallback onSignOut;
   final ValueChanged<bool> onThemeToggle;
   final bool isDarkMode;
+  final String lang;
   final Widget? trailing;
 
   const DashboardShell({
@@ -26,6 +27,7 @@ class DashboardShell extends StatefulWidget {
     required this.onSignOut,
     required this.onThemeToggle,
     required this.isDarkMode,
+    required this.lang,
     this.trailing,
   });
 
@@ -46,6 +48,7 @@ class _DashboardShellState extends State<DashboardShell> {
             onItemSelected: widget.onNavigate,
             itemTitles: widget.navigationLabels,
             isCollapsed: _isSidebarCollapsed,
+            lang: widget.lang,
             onToggleCollapse: () {
               setState(() {
                 _isSidebarCollapsed = !_isSidebarCollapsed;
@@ -61,6 +64,7 @@ class _DashboardShellState extends State<DashboardShell> {
                   onSignOut: widget.onSignOut,
                   onThemeToggle: widget.onThemeToggle,
                   isDarkMode: widget.isDarkMode,
+                  lang: widget.lang,
                   trailing: widget.trailing,
                 ),
                 Expanded(

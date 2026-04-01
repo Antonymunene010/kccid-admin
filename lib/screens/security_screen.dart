@@ -2,57 +2,62 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
-import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
+import '../widgets/widgets.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 class SecurityScreen extends ConsumerWidget {
   const SecurityScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildMetricsRow(context, ref),
+          _buildMetricsRow(context, ref, lang),
           const SizedBox(height: 24),
-          _buildAlertsSection(context, ref),
+          _buildAlertsSection(context, ref, lang),
           const SizedBox(height: 24),
-          _buildSuspiciousIpsSection(context, ref),
+          _buildSuspiciousIpsSection(context, ref, lang),
         ],
       ),
     );
   }
 
-  Widget _buildMetricsRow(BuildContext context, WidgetRef ref) {
+  Widget _buildMetricsRow(BuildContext context, WidgetRef ref, String lang) {
     final metricsAsync = ref.watch(securityMetricsProvider);
 
     return metricsAsync.when(
       data: (metrics) => KpiCardGrid(
         children: [
           KpiCard(
-            title: 'Failed Logins (24h)',
+            title: L10n.get('Failed Logins (24h)', lang),
             value: (metrics['failed_logins_24h'] ?? 0).toString(),
             icon: Icons.error_outline,
             iconColor: AppTheme.error,
             trend: metrics['failed_logins_trend'] as double?,
           ),
           KpiCard(
-            title: 'Blocked IPs',
+            title: L10n.get('Blocked IPs', lang),
             value: (metrics['blocked_ips'] ?? 0).toString(),
             icon: Icons.block,
             iconColor: AppTheme.warning,
           ),
           KpiCard(
-            title: 'Active Alerts',
+            title: L10n.get('Active Alerts', lang),
             value: (metrics['active_alerts'] ?? 0).toString(),
             icon: Icons.warning,
             iconColor: AppTheme.warning,
           ),
           KpiCard(
-            title: 'Locked Accounts',
+            title: L10n.get('Locked Accounts', lang),
             value: (metrics['locked_accounts'] ?? 0).toString(),
             icon: Icons.lock,
             iconColor: AppTheme.error,
@@ -73,13 +78,13 @@ class SecurityScreen extends ConsumerWidget {
       error: (e, _) => Card(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text('Error loading metrics: $e'),
+          child: Text('${L10n.get('Error', lang)}: $e'),
         ),
       ),
     );
   }
 
-  Widget _buildAlertsSection(BuildContext context, WidgetRef ref) {
+  Widget _buildAlertsSection(BuildContext context, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final alertsAsync = ref.watch(securityAlertListProvider);
     final params = ref.watch(securityAlertParamsProvider);
@@ -94,7 +99,7 @@ class SecurityScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Security Alerts',
+                  L10n.get('Security Alerts', lang),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -105,10 +110,10 @@ class SecurityScreen extends ConsumerWidget {
                 Row(
                   children: [
                     SegmentedButton<bool?>(
-                      segments: const [
-                        ButtonSegment(value: null, label: Text('All')),
-                        ButtonSegment(value: false, label: Text('Active')),
-                        ButtonSegment(value: true, label: Text('Resolved')),
+                      segments: [
+                        ButtonSegment(value: null, label: Text(L10n.get('All', lang))),
+                        ButtonSegment(value: false, label: Text(L10n.get('Active', lang))),
+                        ButtonSegment(value: true, label: Text(L10n.get('Resolved', lang))),
                       ],
                       selected: {params.resolved},
                       onSelectionChanged: (value) {
@@ -129,10 +134,10 @@ class SecurityScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             alertsAsync.when(
               data: (response) => response.data.isEmpty
-                  ? _buildEmptyAlerts(isDark)
+                  ? _buildEmptyAlerts(isDark, lang)
                   : Column(
                       children: response.data
-                          .map((alert) => _buildAlertItem(context, alert, ref))
+                          .map((alert) => _buildAlertItem(context, alert, ref, lang))
                           .toList(),
                     ),
               loading: () => const Center(
@@ -144,7 +149,7 @@ class SecurityScreen extends ConsumerWidget {
               error: (e, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text('Error: $e'),
+                  child: Text('${L10n.get('Error', lang)}: $e'),
                 ),
               ),
             ),
@@ -154,7 +159,7 @@ class SecurityScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildEmptyAlerts(bool isDark) {
+  Widget _buildEmptyAlerts(bool isDark, String lang) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(40),
@@ -167,7 +172,7 @@ class SecurityScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'No security alerts',
+              L10n.get('No security alerts', lang),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
@@ -176,7 +181,7 @@ class SecurityScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'All systems are operating normally',
+              L10n.get('All systems are operating normally', lang),
               style: TextStyle(
                 color:
                     isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
@@ -189,7 +194,7 @@ class SecurityScreen extends ConsumerWidget {
   }
 
   Widget _buildAlertItem(
-      BuildContext context, SecurityAlert alert, WidgetRef ref) {
+      BuildContext context, SecurityAlert alert, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
@@ -238,7 +243,7 @@ class SecurityScreen extends ConsumerWidget {
                         ),
                       ),
                     ),
-                    SeverityBadge(severity: alert.severity.name),
+                    SeverityBadge(severity: alert.severity.name, lang: lang),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -318,11 +323,11 @@ class SecurityScreen extends ConsumerWidget {
           const SizedBox(width: 16),
           if (!alert.resolved)
             OutlinedButton(
-              onPressed: () => _resolveAlert(context, alert, ref),
-              child: const Text('Resolve'),
+              onPressed: () => _resolveAlert(context, alert, ref, lang),
+              child: Text(L10n.get('Resolve', lang)),
             )
           else
-            StatusBadge.success('Resolved', small: true),
+            StatusBadge.success(L10n.get('Resolved', lang), small: true),
         ],
       ),
     );
@@ -363,20 +368,20 @@ class SecurityScreen extends ConsumerWidget {
   }
 
   void _resolveAlert(
-      BuildContext context, SecurityAlert alert, WidgetRef ref) async {
+      BuildContext context, SecurityAlert alert, WidgetRef ref, String lang) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Resolve Alert'),
-        content: Text('Are you sure you want to resolve "${alert.title}"?'),
+        title: Text(L10n.get('Resolve Alert', lang)),
+        content: Text('${L10n.get('Are you sure you want to resolve', lang)} "${alert.title}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(L10n.get('Cancel', lang)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Resolve'),
+            child: Text(L10n.get('Resolve', lang)),
           ),
         ],
       ),
@@ -387,7 +392,7 @@ class SecurityScreen extends ConsumerWidget {
     }
   }
 
-  Widget _buildSuspiciousIpsSection(BuildContext context, WidgetRef ref) {
+  Widget _buildSuspiciousIpsSection(BuildContext context, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ipsAsync = ref.watch(suspiciousIpsProvider);
 
@@ -401,7 +406,7 @@ class SecurityScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Suspicious IP Addresses',
+                  L10n.get('Suspicious IP Addresses', lang),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
@@ -422,7 +427,7 @@ class SecurityScreen extends ConsumerWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(20),
                         child: Text(
-                          'No suspicious IPs detected',
+                          L10n.get('No suspicious IPs detected', lang),
                           style: TextStyle(
                             color: isDark
                                 ? AppTheme.darkTextSecondary
@@ -433,7 +438,7 @@ class SecurityScreen extends ConsumerWidget {
                     )
                   : Column(
                       children:
-                          ips.map((ip) => _buildIpItem(context, ip)).toList(),
+                          ips.map((ip) => _buildIpItem(context, ip, lang)).toList(),
                     ),
               loading: () => const Center(
                 child: Padding(
@@ -444,7 +449,7 @@ class SecurityScreen extends ConsumerWidget {
               error: (e, _) => Center(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
-                  child: Text('Error: $e'),
+                  child: Text('${L10n.get('Error', lang)}: $e'),
                 ),
               ),
             ),
@@ -454,7 +459,7 @@ class SecurityScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIpItem(BuildContext context, Map<String, dynamic> ip) {
+  Widget _buildIpItem(BuildContext context, Map<String, dynamic> ip, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -491,7 +496,7 @@ class SecurityScreen extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  '${ip['failed_attempts'] ?? 0} failed attempts • ${ip['region'] ?? 'Unknown region'}',
+                  '${ip['failed_attempts'] ?? 0} ${L10n.get('failed attempts', lang)} • ${ip['region'] ?? L10n.get('Unknown region', lang)}',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark
@@ -508,7 +513,7 @@ class SecurityScreen extends ConsumerWidget {
               foregroundColor: AppTheme.error,
               side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
             ),
-            child: const Text('Block'),
+            child: Text(L10n.get('Block', lang)),
           ),
         ],
       ),

@@ -7,6 +7,8 @@ import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/audit_service.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 final recentActivityProvider =
     FutureProvider.autoDispose<List<ActivityItem>>((ref) async {
@@ -75,72 +77,75 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(dashboardStatsProvider);
 
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           statsAsync.when(
-            data: (stats) => _buildKpiCards(context, stats),
+            data: (stats) => _buildKpiCards(context, stats, lang),
             loading: () => _buildKpiCardsLoading(),
-            error: (e, _) => _buildKpiCardsError(context, e, ref),
+            error: (e, _) => _buildKpiCardsError(context, e, ref, lang),
           ),
           const SizedBox(height: 24),
-          _buildChartsRow(context, ref),
+          _buildChartsRow(context, ref, lang),
           const SizedBox(height: 24),
-          _buildBottomRow(context, ref),
+          _buildBottomRow(context, ref, lang),
         ],
       ),
     );
   }
 
-  Widget _buildKpiCards(BuildContext context, DashboardStats stats) {
+  Widget _buildKpiCards(BuildContext context, DashboardStats stats, String lang) {
     final numberFormat = NumberFormat('#,###');
 
     return KpiCardGrid(
       children: [
         KpiCard(
-          title: 'Total Users',
+          title: L10n.get('Total Users', lang),
           value: numberFormat.format(stats.totalUsers),
-          subtitle: '+${stats.newUsersThisWeek} this week',
+          subtitle: '+${stats.newUsersThisWeek} ${L10n.get('this week', lang)}',
           icon: Icons.people,
           iconColor: AppTheme.primaryBlue,
         ),
         KpiCard(
-          title: 'Active Today',
+          title: L10n.get('Active Today', lang),
           value: numberFormat.format(stats.activeUsersToday),
-          subtitle: '${stats.activeUsers7Days} in 7 days',
+          subtitle: '${stats.activeUsers7Days} ${L10n.get('in 7 days', lang)}',
           icon: Icons.trending_up,
           iconColor: AppTheme.success,
         ),
         KpiCard(
-          title: 'Successful Logins',
+          title: L10n.get('Successful Logins', lang),
           value: numberFormat.format(stats.successfulLogins),
-          subtitle: '${stats.loginSuccessRate.toStringAsFixed(1)}% success rate',
+          subtitle: '${stats.loginSuccessRate.toStringAsFixed(1)}% ${L10n.get('success rate', lang)}',
           icon: Icons.login,
           iconColor: AppTheme.success,
         ),
         KpiCard(
-          title: 'Failed Logins',
+          title: L10n.get('Failed Logins', lang),
           value: numberFormat.format(stats.failedLogins),
-          subtitle: 'Last 24 hours',
+          subtitle: L10n.get('Last 24 hours', lang),
           icon: Icons.error_outline,
           iconColor: AppTheme.error,
         ),
         KpiCard(
-          title: 'Active Sessions',
+          title: L10n.get('Active Sessions', lang),
           value: numberFormat.format(stats.activeSessions),
           icon: Icons.devices,
           iconColor: AppTheme.info,
         ),
         KpiCard(
-          title: 'Connected Apps',
+          title: L10n.get('Connected Apps', lang),
           value: numberFormat.format(stats.connectedApps),
           icon: Icons.apps,
           iconColor: AppTheme.warning,
         ),
         KpiCard(
-          title: 'System Uptime',
+          title: L10n.get('System Uptime', lang),
           value: '${stats.systemUptime.toStringAsFixed(2)}%',
           icon: Icons.check_circle,
           iconColor: AppTheme.success,
@@ -163,7 +168,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildKpiCardsError(BuildContext context, Object error, WidgetRef ref) {
+  Widget _buildKpiCardsError(BuildContext context, Object error, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
@@ -178,7 +183,7 @@ class DashboardScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Failed to load dashboard stats',
+              L10n.get('Failed to load dashboard stats', lang),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w500,
@@ -197,7 +202,7 @@ class DashboardScreen extends ConsumerWidget {
             ElevatedButton.icon(
               onPressed: () => ref.invalidate(dashboardStatsProvider),
               icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
+              label: Text(L10n.get('Retry', lang)),
             ),
           ],
         ),
@@ -205,7 +210,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildChartsRow(BuildContext context, WidgetRef ref) {
+  Widget _buildChartsRow(BuildContext context, WidgetRef ref, String lang) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 900;
@@ -214,34 +219,34 @@ class DashboardScreen extends ConsumerWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 2, child: _buildLoginTrendChart(context, ref)),
+              Expanded(flex: 2, child: _buildLoginTrendChart(context, ref, lang)),
               const SizedBox(width: 24),
-              Expanded(child: _buildProviderDistributionChart(context, ref)),
+              Expanded(child: _buildProviderDistributionChart(context, ref, lang)),
             ],
           );
         }
 
         return Column(
           children: [
-            _buildLoginTrendChart(context, ref),
+            _buildLoginTrendChart(context, ref, lang),
             const SizedBox(height: 24),
-            _buildProviderDistributionChart(context, ref),
+            _buildProviderDistributionChart(context, ref, lang),
           ],
         );
       },
     );
   }
 
-  Widget _buildLoginTrendChart(BuildContext context, WidgetRef ref) {
+  Widget _buildLoginTrendChart(BuildContext context, WidgetRef ref, String lang) {
     final trendsAsync = ref.watch(loginTrendsProvider(14));
 
     return trendsAsync.when(
       data: (trends) {
         if (trends.isEmpty) {
           return ChartCard(
-            title: 'Login Activity',
-            subtitle: 'Last 14 days',
-            chart: const Center(child: Text('No data available')),
+            title: L10n.get('Login Activity', lang),
+            subtitle: L10n.get('Last 14 days', lang),
+            chart: Center(child: Text(L10n.get('No data available', lang))),
           );
         }
 
@@ -256,14 +261,14 @@ class DashboardScreen extends ConsumerWidget {
         }
 
         return ChartCard(
-          title: 'Login Activity',
-          subtitle: 'Last 14 days',
+          title: L10n.get('Login Activity', lang),
+          subtitle: L10n.get('Last 14 days', lang),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildLegendItem('Success', AppTheme.success),
+              _buildLegendItem(L10n.get('Success', lang), AppTheme.success),
               const SizedBox(width: 16),
-              _buildLegendItem('Failed', AppTheme.error),
+              _buildLegendItem(L10n.get('Failed', lang), AppTheme.error),
             ],
           ),
           chart: LoginTrendChart(
@@ -273,29 +278,29 @@ class DashboardScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const ChartCard(
-        title: 'Login Activity',
-        subtitle: 'Last 14 days',
-        chart: Center(child: CircularProgressIndicator()),
+      loading: () => ChartCard(
+        title: L10n.get('Login Activity', lang),
+        subtitle: L10n.get('Last 14 days', lang),
+        chart: const Center(child: CircularProgressIndicator()),
         isLoading: true,
       ),
       error: (e, _) => ChartCard(
-        title: 'Login Activity',
-        subtitle: 'Last 14 days',
+        title: L10n.get('Login Activity', lang),
+        subtitle: L10n.get('Last 14 days', lang),
         chart: Center(child: Text('Error: $e')),
       ),
     );
   }
 
-  Widget _buildProviderDistributionChart(BuildContext context, WidgetRef ref) {
+  Widget _buildProviderDistributionChart(BuildContext context, WidgetRef ref, String lang) {
     final distributionAsync = ref.watch(providerDistributionProvider);
 
     return distributionAsync.when(
       data: (distribution) {
         if (distribution.isEmpty) {
           return ChartCard(
-            title: 'Users by Provider',
-            chart: const Center(child: Text('No data available')),
+            title: L10n.get('Users by Provider', lang),
+            chart: Center(child: Text(L10n.get('No data available', lang))),
             height: 250,
           );
         }
@@ -325,7 +330,7 @@ class DashboardScreen extends ConsumerWidget {
         }).toList();
 
         return ChartCard(
-          title: 'Users by Provider',
+          title: L10n.get('Users by Provider', lang),
           trailing: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: distribution.asMap().entries.map((entry) {
@@ -344,15 +349,15 @@ class DashboardScreen extends ConsumerWidget {
           height: 250,
         );
       },
-      loading: () => const ChartCard(
-        title: 'Users by Provider',
-        chart: Center(child: CircularProgressIndicator()),
+      loading: () => ChartCard(
+        title: L10n.get('Users by Provider', lang),
+        chart: const Center(child: CircularProgressIndicator()),
         height: 250,
         isLoading: true,
       ),
       error: (e, _) => ChartCard(
-        title: 'Users by Provider',
-        chart: Center(child: Text('Error: $e')),
+        title: L10n.get('Users by Provider', lang),
+        chart: Center(child: Text('${L10n.get('Error', lang)}: $e')),
         height: 250,
       ),
     );
@@ -379,7 +384,7 @@ class DashboardScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBottomRow(BuildContext context, WidgetRef ref) {
+  Widget _buildBottomRow(BuildContext context, WidgetRef ref, String lang) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 900;
@@ -388,34 +393,34 @@ class DashboardScreen extends ConsumerWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: _buildTopClientsChart(context, ref)),
+              Expanded(child: _buildTopClientsChart(context, ref, lang)),
               const SizedBox(width: 24),
-              Expanded(child: _buildRecentActivity(context, ref)),
+              Expanded(child: _buildRecentActivity(context, ref, lang)),
             ],
           );
         }
 
         return Column(
           children: [
-            _buildTopClientsChart(context, ref),
+            _buildTopClientsChart(context, ref, lang),
             const SizedBox(height: 24),
-            _buildRecentActivity(context, ref),
+            _buildRecentActivity(context, ref, lang),
           ],
         );
       },
     );
   }
 
-  Widget _buildTopClientsChart(BuildContext context, WidgetRef ref) {
+  Widget _buildTopClientsChart(BuildContext context, WidgetRef ref, String lang) {
     final topClientsAsync = ref.watch(topClientAppsProvider(5));
 
     return topClientsAsync.when(
       data: (clients) {
         if (clients.isEmpty) {
           return ChartCard(
-            title: 'Top Client Apps',
-            subtitle: 'By auth requests',
-            chart: const Center(child: Text('No data available')),
+            title: L10n.get('Top Client Apps', lang),
+            subtitle: L10n.get('By auth requests', lang),
+            chart: Center(child: Text(L10n.get('No data available', lang))),
             height: 250,
           );
         }
@@ -441,8 +446,8 @@ class DashboardScreen extends ConsumerWidget {
         final labels = clients.map((c) => c.name).toList();
 
         return ChartCard(
-          title: 'Top Client Apps',
-          subtitle: 'By auth requests',
+          title: L10n.get('Top Client Apps', lang),
+          subtitle: L10n.get('By auth requests', lang),
           chart: TopClientsBarChart(
             barGroups: barGroups,
             labels: labels,
@@ -451,39 +456,45 @@ class DashboardScreen extends ConsumerWidget {
           height: 250,
         );
       },
-      loading: () => const ChartCard(
-        title: 'Top Client Apps',
-        subtitle: 'By auth requests',
-        chart: Center(child: CircularProgressIndicator()),
+      loading: () => ChartCard(
+        title: L10n.get('Top Client Apps', lang),
+        subtitle: L10n.get('By auth requests', lang),
+        chart: const Center(child: CircularProgressIndicator()),
         height: 250,
         isLoading: true,
       ),
       error: (e, _) => ChartCard(
-        title: 'Top Client Apps',
-        subtitle: 'By auth requests',
-        chart: Center(child: Text('Error: $e')),
+        title: L10n.get('Top Client Apps', lang),
+        subtitle: L10n.get('By auth requests', lang),
+        chart: Center(child: Text('${L10n.get('Error', lang)}: $e')),
         height: 250,
       ),
     );
   }
 
-  Widget _buildRecentActivity(BuildContext context, WidgetRef ref) {
+  Widget _buildRecentActivity(BuildContext context, WidgetRef ref, String lang) {
     final recentActivityAsync = ref.watch(recentActivityProvider);
 
     return recentActivityAsync.when(
       data: (items) => ActivityList(
-        title: 'Recent Activity',
+        title: L10n.get('Recent Activity', lang),
         items: items,
         onViewAll: onViewAllActivity,
+        viewAllLabel: L10n.get('View all', lang),
+        lang: lang,
       ),
-      loading: () => const ActivityList(
-        title: 'Recent Activity',
-        items: [],
+      loading: () => ActivityList(
+        title: L10n.get('Recent Activity', lang),
+        items: const [],
         isLoading: true,
+        viewAllLabel: L10n.get('View all', lang),
+        lang: lang,
       ),
-      error: (_, __) => const ActivityList(
-        title: 'Recent Activity',
-        items: [],
+      error: (_, __) => ActivityList(
+        title: L10n.get('Recent Activity', lang),
+        items: const [],
+        viewAllLabel: L10n.get('View all', lang),
+        lang: lang,
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../config/l10n.dart';
 
 class SidebarItem {
   final String title;
@@ -21,6 +22,7 @@ class Sidebar extends StatelessWidget {
   final bool isCollapsed;
   final VoidCallback onToggleCollapse;
   final List<String>? itemTitles;
+  final String lang;
 
   const Sidebar({
     super.key,
@@ -29,6 +31,7 @@ class Sidebar extends StatelessWidget {
     this.isCollapsed = false,
     required this.onToggleCollapse,
     this.itemTitles,
+    required this.lang,
   });
 
   static const List<SidebarItem> items = [
@@ -166,7 +169,7 @@ class Sidebar extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Admin Dashboard',
+                    L10n.get('Admin Dashboard', lang),
                     style: TextStyle(
                       fontSize: 12,
                       color: isDark
@@ -284,7 +287,7 @@ class Sidebar extends StatelessWidget {
                 if (!isCollapsed) ...[
                   const SizedBox(width: 12),
                   Text(
-                    'Collapse',
+                    L10n.get('Collapse', lang),
                     style: TextStyle(
                       fontSize: 14,
                       color: isDark

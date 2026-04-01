@@ -6,6 +6,8 @@ import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/audit_service.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 final authenticationFailureReasonsProvider =
     FutureProvider.autoDispose<List<MapEntry<String, int>>>((ref) async {
@@ -13,7 +15,7 @@ final authenticationFailureReasonsProvider =
   final grouped = <String, int>{};
 
   for (final log in response.data) {
-    final reason = log.errorMessage ?? 'Authentication failed';
+    final reason = log.errorMessage ?? L10n.get('Authentication failed', 'en');
     grouped.update(reason, (value) => value + 1, ifAbsent: () => 1);
   }
 
@@ -29,6 +31,8 @@ class AuthenticationScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final statsAsync = ref.watch(dashboardStatsProvider);
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
@@ -36,20 +40,20 @@ class AuthenticationScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           statsAsync.when(
-            data: (stats) => _buildMetricsRow(context, stats),
+            data: (stats) => _buildMetricsRow(context, stats, lang),
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (e, _) => Center(child: Text('Error: $e')),
+            error: (e, _) => Center(child: Text('${L10n.get('Error', lang)}: $e')),
           ),
           const SizedBox(height: 24),
-          _buildChartsRow(context, ref),
+          _buildChartsRow(context, ref, lang),
           const SizedBox(height: 24),
-          _buildFailureReasonsSection(context, ref),
+          _buildFailureReasonsSection(context, ref, lang),
         ],
       ),
     );
   }
 
-  Widget _buildMetricsRow(BuildContext context, DashboardStats stats) {
+  Widget _buildMetricsRow(BuildContext context, DashboardStats stats, String lang) {
     final totalAuthRequests = stats.successfulLogins + stats.failedLogins;
     final successRate = totalAuthRequests == 0
         ? 0.0
@@ -58,29 +62,29 @@ class AuthenticationScreen extends ConsumerWidget {
     return KpiCardGrid(
       children: [
         KpiCard(
-          title: 'Total Auth Requests',
+          title: L10n.get('Total Auth Requests', lang),
           value: totalAuthRequests.toString(),
-          subtitle: 'Last 24 hours',
+          subtitle: L10n.get('Last 24 hours', lang),
           icon: Icons.login,
           iconColor: AppTheme.primaryBlue,
         ),
         KpiCard(
-          title: 'Success Rate',
+          title: L10n.get('Success Rate', lang),
           value: '${successRate.toStringAsFixed(1)}%',
           icon: Icons.check_circle,
           iconColor: AppTheme.success,
         ),
         KpiCard(
-          title: 'Failed Requests',
+          title: L10n.get('Failed Requests', lang),
           value: stats.failedLogins.toString(),
-          subtitle: 'Last 24 hours',
+          subtitle: L10n.get('Last 24 hours', lang),
           icon: Icons.error_outline,
           iconColor: AppTheme.info,
         ),
         KpiCard(
-          title: 'Token Issuance',
+          title: L10n.get('Token Issuance', lang),
           value: stats.successfulLogins.toString(),
-          subtitle: 'Successful token events',
+          subtitle: L10n.get('Successful token events', lang),
           icon: Icons.key,
           iconColor: AppTheme.warning,
         ),
@@ -88,7 +92,7 @@ class AuthenticationScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildChartsRow(BuildContext context, WidgetRef ref) {
+  Widget _buildChartsRow(BuildContext context, WidgetRef ref, String lang) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 900;
@@ -97,25 +101,25 @@ class AuthenticationScreen extends ConsumerWidget {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(flex: 2, child: _buildAuthTrendChart(context, ref)),
+              Expanded(flex: 2, child: _buildAuthTrendChart(context, ref, lang)),
               const SizedBox(width: 24),
-              Expanded(child: _buildAuthByProviderChart(context, ref)),
+              Expanded(child: _buildAuthByProviderChart(context, ref, lang)),
             ],
           );
         }
 
         return Column(
           children: [
-            _buildAuthTrendChart(context, ref),
+            _buildAuthTrendChart(context, ref, lang),
             const SizedBox(height: 24),
-            _buildAuthByProviderChart(context, ref),
+            _buildAuthByProviderChart(context, ref, lang),
           ],
         );
       },
     );
   }
 
-  Widget _buildAuthTrendChart(BuildContext context, WidgetRef ref) {
+  Widget _buildAuthTrendChart(BuildContext context, WidgetRef ref, String lang) {
     final trendsAsync = ref.watch(loginTrendsProvider(7));
 
     return trendsAsync.when(
@@ -127,18 +131,18 @@ class AuthenticationScreen extends ConsumerWidget {
         for (var i = 0; i < trends.length; i++) {
           successData.add(FlSpot(i.toDouble(), trends[i].successful.toDouble()));
           failureData.add(FlSpot(i.toDouble(), trends[i].failed.toDouble()));
-          labels.add(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i % 7]);
+          labels.add(L10n.get(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i % 7], lang));
         }
 
         return ChartCard(
-          title: 'Authentication Requests',
-          subtitle: 'Last 7 days',
+          title: L10n.get('Authentication Requests', lang),
+          subtitle: L10n.get('Last 7 days', lang),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _buildLegendItem('Success', AppTheme.success),
+              _buildLegendItem(L10n.get('Success', lang), AppTheme.success),
               const SizedBox(width: 16),
-              _buildLegendItem('Failed', AppTheme.error),
+              _buildLegendItem(L10n.get('Failed', lang), AppTheme.error),
             ],
           ),
           chart: LoginTrendChart(
@@ -148,16 +152,16 @@ class AuthenticationScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const ChartCard(
-        title: 'Authentication Requests',
-        subtitle: 'Last 7 days',
-        chart: Center(child: CircularProgressIndicator()),
+      loading: () => ChartCard(
+        title: L10n.get('Authentication Requests', lang),
+        subtitle: L10n.get('Last 7 days', lang),
+        chart: const Center(child: CircularProgressIndicator()),
         isLoading: true,
       ),
       error: (e, _) => ChartCard(
-        title: 'Authentication Requests',
-        subtitle: 'Last 7 days',
-        chart: Center(child: Text('Error: $e')),
+        title: L10n.get('Authentication Requests', lang),
+        subtitle: L10n.get('Last 7 days', lang),
+        chart: Center(child: Text('${L10n.get('Error', lang)}: $e')),
       ),
     );
   }
@@ -180,7 +184,7 @@ class AuthenticationScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildAuthByProviderChart(BuildContext context, WidgetRef ref) {
+  Widget _buildAuthByProviderChart(BuildContext context, WidgetRef ref, String lang) {
     final distributionAsync = ref.watch(providerDistributionProvider);
 
     return distributionAsync.when(
@@ -209,7 +213,7 @@ class AuthenticationScreen extends ConsumerWidget {
         }).toList();
 
         return ChartCard(
-          title: 'Auth by Provider',
+          title: L10n.get('Auth by Provider', lang),
           trailing: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: distribution.asMap().entries.map((entry) {
@@ -226,21 +230,21 @@ class AuthenticationScreen extends ConsumerWidget {
           height: 250,
         );
       },
-      loading: () => const ChartCard(
-        title: 'Auth by Provider',
-        chart: Center(child: CircularProgressIndicator()),
+      loading: () => ChartCard(
+        title: L10n.get('Auth by Provider', lang),
+        chart: const Center(child: CircularProgressIndicator()),
         height: 250,
         isLoading: true,
       ),
       error: (e, _) => ChartCard(
-        title: 'Auth by Provider',
+        title: L10n.get('Auth by Provider', lang),
         chart: Center(child: Text('Error: $e')),
         height: 250,
       ),
     );
   }
 
-  Widget _buildFailureReasonsSection(BuildContext context, WidgetRef ref) {
+  Widget _buildFailureReasonsSection(BuildContext context, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final failureReasonsAsync = ref.watch(authenticationFailureReasonsProvider);
 
@@ -251,7 +255,7 @@ class AuthenticationScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Top Failure Reasons',
+              L10n.get('Top Failure Reasons', lang),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -260,7 +264,7 @@ class AuthenticationScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Last 24 hours',
+              L10n.get('Last 24 hours', lang),
               style: TextStyle(
                 fontSize: 13,
                 color:
@@ -273,7 +277,7 @@ class AuthenticationScreen extends ConsumerWidget {
                 final total = reasons.fold<int>(0, (sum, item) => sum + item.value);
                 if (reasons.isEmpty || total == 0) {
                   return Text(
-                    'No failed authentication events found.',
+                    L10n.get('No data available', lang),
                     style: TextStyle(
                       fontSize: 13,
                       color: isDark
@@ -287,7 +291,7 @@ class AuthenticationScreen extends ConsumerWidget {
                   children: reasons
                       .map((reason) => _buildFailureReasonItem(
                             context,
-                            reason.key,
+                            L10n.get(reason.key, lang),
                             reason.value,
                             (reason.value / total) * 100,
                           ))
@@ -296,7 +300,7 @@ class AuthenticationScreen extends ConsumerWidget {
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Text(
-                'Error: $e',
+                '${L10n.get('Error', lang)}: $e',
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark

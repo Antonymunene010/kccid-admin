@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
+import '../config/l10n.dart';
 
 class ActivityItem {
   final String title;
@@ -27,7 +28,10 @@ class ActivityList extends StatelessWidget {
   final List<ActivityItem> items;
   final bool isLoading;
   final VoidCallback? onViewAll;
+  final String viewAllLabel;
+  final String emptyStateLabel;
   final int maxItems;
+  final String lang;
 
   const ActivityList({
     super.key,
@@ -35,7 +39,10 @@ class ActivityList extends StatelessWidget {
     required this.items,
     this.isLoading = false,
     this.onViewAll,
+    this.viewAllLabel = 'View all',
+    this.emptyStateLabel = 'No recent activity',
     this.maxItems = 5,
+    this.lang = 'en',
   });
 
   @override
@@ -64,7 +71,7 @@ class ActivityList extends StatelessWidget {
                 if (onViewAll != null)
                   TextButton(
                     onPressed: onViewAll,
-                    child: const Text('View all'),
+                    child: Text(viewAllLabel),
                   ),
               ],
             ),
@@ -81,7 +88,7 @@ class ActivityList extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text(
-                    'No recent activity',
+                    emptyStateLabel,
                     style: TextStyle(
                       color: isDark
                           ? AppTheme.darkTextSecondary
@@ -97,7 +104,7 @@ class ActivityList extends StatelessWidget {
                 itemCount: displayItems.length,
                 separatorBuilder: (_, __) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
-                  return _ActivityItemWidget(item: displayItems[index]);
+                  return _ActivityItemWidget(item: displayItems[index], lang: lang);
                 },
               ),
           ],
@@ -109,8 +116,9 @@ class ActivityList extends StatelessWidget {
 
 class _ActivityItemWidget extends StatelessWidget {
   final ActivityItem item;
+  final String lang;
 
-  const _ActivityItemWidget({required this.item});
+  const _ActivityItemWidget({required this.item, required this.lang});
 
   @override
   Widget build(BuildContext context) {
@@ -175,7 +183,7 @@ class _ActivityItemWidget extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Text(
-          _formatTimestamp(item.timestamp),
+          _formatTimestamp(item.timestamp, lang),
           style: TextStyle(
             fontSize: 12,
             color: isDark ? AppTheme.darkTextMuted : AppTheme.textMuted,
@@ -185,18 +193,18 @@ class _ActivityItemWidget extends StatelessWidget {
     );
   }
 
-  String _formatTimestamp(DateTime timestamp) {
+  String _formatTimestamp(DateTime timestamp, String lang) {
     final now = DateTime.now();
     final diff = now.difference(timestamp);
 
     if (diff.inMinutes < 1) {
-      return 'Just now';
+      return L10n.get('Just now', lang);
     } else if (diff.inMinutes < 60) {
-      return '${diff.inMinutes}m ago';
+      return '${diff.inMinutes}${L10n.get('m ago', lang)}';
     } else if (diff.inHours < 24) {
-      return '${diff.inHours}h ago';
+      return '${diff.inHours}${L10n.get('h ago', lang)}';
     } else if (diff.inDays < 7) {
-      return '${diff.inDays}d ago';
+      return '${diff.inDays}${L10n.get('d ago', lang)}';
     } else {
       return DateFormat('MMM d').format(timestamp);
     }
