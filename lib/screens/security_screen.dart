@@ -388,7 +388,62 @@ class SecurityScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
-      ref.invalidate(securityAlertListProvider);
+      try {
+        await ref.read(securityServiceProvider).resolveAlert(alert.id);
+        ref.invalidate(securityAlertListProvider);
+        ref.invalidate(securityMetricsProvider);
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${L10n.get('Error', lang)}: $e'), backgroundColor: AppTheme.error),
+          );
+        }
+      }
+    }
+  }
+
+  void _blockIp(
+      BuildContext context, String? ip, WidgetRef ref, String lang) async {
+    if (ip == null || ip.isEmpty) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(L10n.get('Block IP', lang)),
+        content: Text('${L10n.get('Are you sure you want to block IP', lang)} $ip?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.error,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(L10n.get('Block', lang)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await ref.read(securityServiceProvider).blockIp(ip);
+        ref.invalidate(suspiciousIpsProvider);
+        ref.invalidate(securityMetricsProvider);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('IP Blocked successfully'), backgroundColor: AppTheme.success),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${L10n.get('Error', lang)}: $e'), backgroundColor: AppTheme.error),
+          );
+        }
+      }
     }
   }
 
@@ -508,7 +563,7 @@ class SecurityScreen extends ConsumerWidget {
             ),
           ),
           OutlinedButton(
-            onPressed: () {},
+            onPressed: () => _blockIp(context, ip['ip'] as String?, ref, lang),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppTheme.error,
               side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
