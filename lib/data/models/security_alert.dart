@@ -35,22 +35,24 @@ class SecurityAlert {
 
   factory SecurityAlert.fromJson(Map<String, dynamic> json) {
     return SecurityAlert(
-      id: json['id'] as String,
-      type: json['type'] as String,
-      title: json['title'] as String,
-      description: json['description'] as String,
-      severity: _parseSeverity(json['severity'] as String?),
-      userId: json['user_id'] as String?,
-      userEmail: json['user_email'] as String?,
-      ipAddress: json['ip_address'] as String?,
-      region: json['region'] as String?,
+      id: json['id']?.toString() ?? '',
+      type: json['type']?.toString() ?? 'unknown',
+      title: json['title']?.toString() ?? 'Alert',
+      description: json['description']?.toString() ?? '',
+      severity: _parseSeverity(json['severity']?.toString()),
+      userId: json['user_id']?.toString(),
+      userEmail: json['user_email']?.toString(),
+      ipAddress: json['ip_address']?.toString(),
+      region: json['region']?.toString(),
       metadata: json['metadata'] as Map<String, dynamic>?,
-      resolved: json['resolved'] as bool? ?? false,
+      resolved: json['resolved'] == true || json['resolved'] == 1 || json['resolved'] == '1',
       resolvedAt: json['resolved_at'] != null
-          ? DateTime.parse(json['resolved_at'] as String)
+          ? DateTime.tryParse(json['resolved_at'].toString())
           : null,
-      resolvedBy: json['resolved_by'] as String?,
-      createdAt: DateTime.parse(json['created_at'] as String),
+      resolvedBy: json['resolved_by']?.toString(),
+      createdAt: json['created_at'] != null 
+          ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()) 
+          : DateTime.now(),
     );
   }
 
