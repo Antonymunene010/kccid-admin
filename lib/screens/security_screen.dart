@@ -551,7 +551,7 @@ class SecurityScreen extends ConsumerWidget {
                   ),
                 ),
                 Text(
-                  '${ip['failed_attempts'] ?? 0} ${L10n.get('failed attempts', lang)} • ${ip['region'] ?? L10n.get('Unknown region', lang)}',
+                  '${ip['attempts'] ?? 0} ${L10n.get('failed attempts', lang)} • ${ip['region'] ?? L10n.get('Unknown region', lang)}',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark
