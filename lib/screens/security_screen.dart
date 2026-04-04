@@ -493,7 +493,7 @@ class SecurityScreen extends ConsumerWidget {
                     )
                   : Column(
                       children:
-                          ips.map((ip) => _buildIpItem(context, ip, lang)).toList(),
+                          ips.map((ip) => _buildIpItem(context, ip, ref, lang)).toList(),
                     ),
               loading: () => const Center(
                 child: Padding(
@@ -514,7 +514,7 @@ class SecurityScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIpItem(BuildContext context, Map<String, dynamic> ip, String lang) {
+  Widget _buildIpItem(BuildContext context, Map<String, dynamic> ip, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
