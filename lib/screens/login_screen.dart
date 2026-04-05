@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../theme/app_theme.dart';
 import '../data/providers/auth_provider.dart';
 import '../services/api_client.dart';
+import '../config/l10n.dart';
+import '../screens/settings_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   final VoidCallback onLoginSuccess;
@@ -28,8 +30,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
+  String _friendlyLoginError(ApiException error, String lang) {
+    final message = error.message.toLowerCase();
+
+    if (error.statusCode == 429) {
+      return '${L10n.get('Unable to sign in', lang)}. ${L10n.get('Too many login attempts. Please wait a moment and try again.', lang)}';
+    }
+
+    if (error.statusCode == 401 || error.statusCode == 403) {
+      if (message.contains('invalid email or password') ||
+          message.contains('invalid credentials') ||
+          message.contains('invalid_credentials')) {
+        return '${L10n.get('Unable to sign in', lang)}. ${L10n.get('Check your email and password, then try again.', lang)}';
+      }
+      if (message.contains('expired')) {
+        return L10n.get('Your session has expired. Please sign in again.', lang);
+      }
+    }
+
+    if (error.statusCode == 0) {
+      return L10n.get('Unable to reach the server. Please check your connection and try again.', lang);
+    }
+
+    if (error.statusCode >= 500) {
+      return L10n.get('The server is unavailable right now. Please try again shortly.', lang);
+    }
+
+    return error.message;
+  }
+
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    final settingsState = ref.read(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     setState(() {
       _isLoading = true;
@@ -44,19 +77,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       widget.onLoginSuccess();
     } on ApiException catch (e) {
       setState(() {
-        _errorMessage = e.message;
+        _errorMessage = _friendlyLoginError(e, lang);
       });
     } catch (e) {
       setState(() {
-        // Handle XMLHttpRequest errors (CORS/network issues in web)
-        final errorStr = e.toString();
-        if (errorStr.contains('XMLHttpRequest') || errorStr.contains('NetworkError')) {
-          _errorMessage = 'Unable to connect to server. Please check your connection.';
-        } else if (errorStr.contains('ClientException')) {
-          _errorMessage = 'Connection failed. Please try again.';
-        } else {
-          _errorMessage = 'An unexpected error occurred. Please try again.';
-        }
+        _errorMessage = L10n.get('Unable to reach the server. Please check your connection and try again.', lang);
       });
     } finally {
       if (mounted) {
@@ -70,6 +95,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final settingsState = ref.watch(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return Scaffold(
       backgroundColor: isDark ? AppTheme.darkBackground : AppTheme.lightBackground,
@@ -81,9 +108,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                _buildLogo(isDark),
+                _buildLogo(isDark, lang),
                 const SizedBox(height: 40),
-                _buildLoginCard(isDark),
+                _buildLoginCard(isDark, lang),
               ],
             ),
           ),
@@ -92,7 +119,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildLogo(bool isDark) {
+  Widget _buildLogo(bool isDark, String lang) {
     return Column(
       children: [
         Container(
@@ -124,7 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Admin Dashboard',
+          L10n.get('Admin Dashboard', lang),
           style: TextStyle(
             fontSize: 16,
             color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
@@ -134,7 +161,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildLoginCard(bool isDark) {
+  Widget _buildLoginCard(bool isDark, String lang) {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -144,7 +171,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Sign in',
+                L10n.get('Sign in', lang),
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
@@ -190,6 +217,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 controller: _emailController,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
+                onChanged: (_) {
+                  if (_errorMessage != null) {
+                    setState(() {
+                      _errorMessage = null;
+                    });
+                  }
+                },
                 decoration: const InputDecoration(
                   labelText: 'Email',
                   prefixIcon: Icon(Icons.email_outlined),
@@ -210,6 +244,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 obscureText: _obscurePassword,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => _handleLogin(),
+                onChanged: (_) {
+                  if (_errorMessage != null) {
+                    setState(() {
+                      _errorMessage = null;
+                    });
+                  }
+                },
                 decoration: InputDecoration(
                   labelText: 'Password',
                   prefixIcon: const Icon(Icons.lock_outlined),

@@ -229,7 +229,23 @@ class ApiClient {
       onUnauthorized?.call();
     }
 
-    String message = body['message'] as String? ?? body['error'] as String? ?? '';
+    String message = body['message'] as String? ??
+        body['error_description'] as String? ??
+        body['error'] as String? ??
+        '';
+    final validationErrors = body['errors'];
+    if (message.isEmpty && validationErrors is Map<String, dynamic>) {
+      for (final value in validationErrors.values) {
+        if (value is List && value.isNotEmpty && value.first is String) {
+          message = value.first as String;
+          break;
+        }
+        if (value is String && value.isNotEmpty) {
+          message = value;
+          break;
+        }
+      }
+    }
     if (message.isEmpty) {
       message = 'Request failed with status: ${response.statusCode}';
       if (response.statusCode == 404) {

@@ -5,6 +5,7 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
+import '../services/api_client.dart';
 import '../config/l10n.dart';
 import '../screens/settings_screen.dart';
 
@@ -257,12 +258,51 @@ class UserDetailScreen extends ConsumerWidget {
   }
 
   void _showSnackBar(BuildContext context, String message, Color color) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: color,
+        ),
+      );
+  }
+
+  String _formatErrorMessage(Object error, String lang) {
+    final message = error is ApiException ? error.message : error.toString();
+    return '${L10n.get('Error', lang)}: $message';
+  }
+
+  Future<bool> _confirmAction(
+    BuildContext context,
+    String lang,
+    String title,
+    String message,
+    String confirmLabel, {
+    Color? confirmColor,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
         content: Text(message),
-        backgroundColor: color,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: confirmColor == null
+                ? null
+                : FilledButton.styleFrom(backgroundColor: confirmColor),
+            child: Text(confirmLabel),
+          ),
+        ],
       ),
     );
+
+    return confirmed ?? false;
   }
 
   Future<void> _runAction(
@@ -274,6 +314,9 @@ class UserDetailScreen extends ConsumerWidget {
     bool refreshSessions = false,
     bool refreshAuditLogs = false,
     bool refreshUserList = false,
+    String? successMessage,
+    SnackBarAction? successAction,
+    Duration? successDuration,
   }) async {
     try {
       final message = await action();
@@ -292,14 +335,19 @@ class UserDetailScreen extends ConsumerWidget {
         ref.invalidate(userListProvider);
       }
 
-      _showSnackBar(context, message, AppTheme.success);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(successMessage ?? message),
+            backgroundColor: AppTheme.success,
+            action: successAction,
+            duration: successDuration ?? const Duration(seconds: 4),
+          ),
+        );
     } catch (e) {
       if (!context.mounted) return;
-      _showSnackBar(
-        context,
-        '${L10n.get('Error', lang)}: $e',
-        AppTheme.error,
-      );
+      _showSnackBar(context, _formatErrorMessage(e, lang), AppTheme.error);
     }
   }
 
@@ -395,26 +443,52 @@ class UserDetailScreen extends ConsumerWidget {
               L10n.get('Reset Password', lang),
               Icons.lock_reset,
               AppTheme.warning,
-              () => _runAction(
-                context,
-                ref,
-                lang,
-                () => ref.read(userServiceProvider).resetPassword(user.id),
-              ),
+              () async {
+                final confirmed = await _confirmAction(
+                  context,
+                  lang,
+                  L10n.get('Send password reset instructions?', lang),
+                  L10n.get('If triggered by mistake, the user can ignore the reset message and let it expire.', lang),
+                  L10n.get('Reset Password', lang),
+                  confirmColor: AppTheme.warning,
+                );
+                if (!confirmed || !context.mounted) return;
+
+                await _runAction(
+                  context,
+                  ref,
+                  lang,
+                  () => ref.read(userServiceProvider).resetPassword(user.id),
+                  successMessage: L10n.get('Password reset instructions sent.', lang),
+                );
+              },
             ),
             _buildActionButton(
               context,
               L10n.get('Revoke All Sessions', lang),
               Icons.devices_other,
               AppTheme.warning,
-              () => _runAction(
-                context,
-                ref,
-                lang,
-                () => ref.read(userServiceProvider).revokeAllSessions(user.id),
-                refreshSessions: true,
-                refreshAuditLogs: true,
-              ),
+              () async {
+                final confirmed = await _confirmAction(
+                  context,
+                  lang,
+                  L10n.get('Revoke all active sessions?', lang),
+                  L10n.get('This will sign the user out on every device. They will need to sign in again.', lang),
+                  L10n.get('Revoke All Sessions', lang),
+                  confirmColor: AppTheme.warning,
+                );
+                if (!confirmed || !context.mounted) return;
+
+                await _runAction(
+                  context,
+                  ref,
+                  lang,
+                  () => ref.read(userServiceProvider).revokeAllSessions(user.id),
+                  refreshSessions: true,
+                  refreshAuditLogs: true,
+                  successMessage: L10n.get('All sessions revoked. The user must sign in again on each device.', lang),
+                );
+              },
             ),
             if (user.status == 'suspended')
               _buildActionButton(
@@ -422,15 +496,28 @@ class UserDetailScreen extends ConsumerWidget {
                 L10n.get('Activate User', lang),
                 Icons.check_circle,
                 AppTheme.success,
-                () => _runAction(
-                  context,
-                  ref,
-                  lang,
-                  () => ref.read(userServiceProvider).activateUser(user.id),
-                  refreshUser: true,
-                  refreshUserList: true,
-                  refreshAuditLogs: true,
-                ),
+                () async {
+                  final confirmed = await _confirmAction(
+                    context,
+                    lang,
+                    L10n.get('Activate this user?', lang),
+                    L10n.get('The user will regain access immediately.', lang),
+                    L10n.get('Activate User', lang),
+                    confirmColor: AppTheme.success,
+                  );
+                  if (!confirmed || !context.mounted) return;
+
+                  await _runAction(
+                    context,
+                    ref,
+                    lang,
+                    () => ref.read(userServiceProvider).activateUser(user.id),
+                    refreshUser: true,
+                    refreshUserList: true,
+                    refreshAuditLogs: true,
+                    successMessage: L10n.get('User reactivated successfully.', lang),
+                  );
+                },
               )
             else
               _buildActionButton(
@@ -438,16 +525,45 @@ class UserDetailScreen extends ConsumerWidget {
                 L10n.get('Suspend User', lang),
                 Icons.block,
                 AppTheme.error,
-                () => _runAction(
-                  context,
-                  ref,
-                  lang,
-                  () => ref.read(userServiceProvider).suspendUser(user.id),
-                  refreshUser: true,
-                  refreshSessions: true,
-                  refreshUserList: true,
-                  refreshAuditLogs: true,
-                ),
+                () async {
+                  final confirmed = await _confirmAction(
+                    context,
+                    lang,
+                    L10n.get('Suspend this user?', lang),
+                    L10n.get('The user will not be able to sign in until you activate them again.', lang),
+                    L10n.get('Suspend User', lang),
+                    confirmColor: AppTheme.error,
+                  );
+                  if (!confirmed || !context.mounted) return;
+
+                  await _runAction(
+                    context,
+                    ref,
+                    lang,
+                    () => ref.read(userServiceProvider).suspendUser(user.id),
+                    refreshUser: true,
+                    refreshSessions: true,
+                    refreshUserList: true,
+                    refreshAuditLogs: true,
+                    successMessage: L10n.get('User suspended. Use Undo to restore access immediately.', lang),
+                    successAction: SnackBarAction(
+                      label: L10n.get('Undo', lang),
+                      onPressed: () {
+                        _runAction(
+                          context,
+                          ref,
+                          lang,
+                          () => ref.read(userServiceProvider).activateUser(user.id),
+                          refreshUser: true,
+                          refreshUserList: true,
+                          refreshAuditLogs: true,
+                          successMessage: L10n.get('User reactivated successfully.', lang),
+                        );
+                      },
+                    ),
+                    successDuration: const Duration(seconds: 8),
+                  );
+                },
               ),
           ],
         ),
@@ -694,14 +810,27 @@ class UserDetailScreen extends ConsumerWidget {
           ),
           IconButton(
             onPressed: session.isActive
-                ? () => _runAction(
+                ? () async {
+                    final confirmed = await _confirmAction(
+                      context,
+                      lang,
+                      L10n.get('Revoke this session?', lang),
+                      L10n.get('This cannot be undone. The user can sign in again to create a new session.', lang),
+                      L10n.get('Revoke session', lang),
+                      confirmColor: AppTheme.error,
+                    );
+                    if (!confirmed || !context.mounted) return;
+
+                    await _runAction(
                       context,
                       ref,
                       lang,
                       () => ref.read(userServiceProvider).revokeSession(userId, session.id),
                       refreshSessions: true,
                       refreshAuditLogs: true,
-                    )
+                      successMessage: L10n.get('Session revoked. The user can sign in again to create a new session.', lang),
+                    );
+                  }
                 : null,
             icon: const Icon(Icons.logout, size: 18),
             tooltip: L10n.get('Revoke session', lang),

@@ -4,12 +4,37 @@ import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../data/providers/providers.dart';
 import '../data/models/models.dart';
+import '../services/api_client.dart';
 import '../widgets/widgets.dart';
 import '../config/l10n.dart';
 import '../screens/settings_screen.dart';
 
 class SecurityScreen extends ConsumerWidget {
   const SecurityScreen({super.key});
+
+  void _showSnackBar(
+    BuildContext context,
+    String message,
+    Color color, {
+    SnackBarAction? action,
+    Duration duration = const Duration(seconds: 4),
+  }) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: color,
+          action: action,
+          duration: duration,
+        ),
+      );
+  }
+
+  String _formatErrorMessage(Object error, String lang) {
+    final message = error is ApiException ? error.message : error.toString();
+    return '${L10n.get('Error', lang)}: $message';
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,6 +51,8 @@ class SecurityScreen extends ConsumerWidget {
           _buildAlertsSection(context, ref, lang),
           const SizedBox(height: 24),
           _buildSuspiciousIpsSection(context, ref, lang),
+          const SizedBox(height: 24),
+          _buildBlockedIpsSection(context, ref, lang),
         ],
       ),
     );
@@ -392,12 +419,74 @@ class SecurityScreen extends ConsumerWidget {
         await ref.read(securityServiceProvider).resolveAlert(alert.id);
         ref.invalidate(securityAlertListProvider);
         ref.invalidate(securityMetricsProvider);
-      } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${L10n.get('Error', lang)}: $e'), backgroundColor: AppTheme.error),
+          _showSnackBar(
+            context,
+            L10n.get('Resolved', lang),
+            AppTheme.success,
           );
         }
+      } catch (e) {
+        if (context.mounted) {
+          _showSnackBar(context, _formatErrorMessage(e, lang), AppTheme.error);
+        }
+      }
+    }
+  }
+
+  void _refreshSecurityData(WidgetRef ref) {
+    ref.invalidate(suspiciousIpsProvider);
+    ref.invalidate(blockedIpsProvider);
+    ref.invalidate(securityMetricsProvider);
+  }
+
+  void _unblockIp(
+    BuildContext context,
+    String ip,
+    WidgetRef ref,
+    String lang, {
+    bool confirm = true,
+  }) async {
+    var shouldProceed = true;
+    if (confirm) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(L10n.get('Unblock IP', lang)),
+          content: Text('${L10n.get('Are you sure you want to unblock IP', lang)} $ip?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(L10n.get('Cancel', lang)),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              style: FilledButton.styleFrom(backgroundColor: AppTheme.success),
+              child: Text(L10n.get('Unblock', lang)),
+            ),
+          ],
+        ),
+      );
+      shouldProceed = confirmed == true;
+    }
+
+    if (!shouldProceed) {
+      return;
+    }
+
+    try {
+      await ref.read(securityServiceProvider).unblockIp(ip);
+      _refreshSecurityData(ref);
+      if (context.mounted) {
+        _showSnackBar(
+          context,
+          L10n.get('IP unblocked successfully.', lang),
+          AppTheme.success,
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        _showSnackBar(context, _formatErrorMessage(e, lang), AppTheme.error);
       }
     }
   }
@@ -430,18 +519,22 @@ class SecurityScreen extends ConsumerWidget {
     if (confirmed == true) {
       try {
         await ref.read(securityServiceProvider).blockIp(ip);
-        ref.invalidate(suspiciousIpsProvider);
-        ref.invalidate(securityMetricsProvider);
+        _refreshSecurityData(ref);
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('IP Blocked successfully'), backgroundColor: AppTheme.success),
+          _showSnackBar(
+            context,
+            '${L10n.get('IP blocked successfully.', lang)} ${L10n.get('This can be undone from the blocked IP list.', lang)}',
+            AppTheme.success,
+            action: SnackBarAction(
+              label: L10n.get('Undo block', lang),
+              onPressed: () => _unblockIp(context, ip, ref, lang, confirm: false),
+            ),
+            duration: const Duration(seconds: 8),
           );
         }
       } catch (e) {
         if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('${L10n.get('Error', lang)}: $e'), backgroundColor: AppTheme.error),
-          );
+          _showSnackBar(context, _formatErrorMessage(e, lang), AppTheme.error);
         }
       }
     }
@@ -505,6 +598,128 @@ class SecurityScreen extends ConsumerWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(20),
                   child: Text('${L10n.get('Error', lang)}: $e'),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBlockedIpsSection(BuildContext context, WidgetRef ref, String lang) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final blockedAsync = ref.watch(blockedIpsProvider);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  L10n.get('Blocked IP Addresses', lang),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color:
+                        isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => ref.invalidate(blockedIpsProvider),
+                  icon: const Icon(Icons.refresh, size: 20),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            blockedAsync.when(
+              data: (ips) => ips.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Text(
+                          L10n.get('No blocked IPs', lang),
+                          style: TextStyle(
+                            color: isDark
+                                ? AppTheme.darkTextSecondary
+                                : AppTheme.textSecondary,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Column(
+                      children: ips.map((ip) {
+                        final ipValue = ip['ip'] as String? ?? 'Unknown';
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppTheme.darkCard.withValues(alpha: 0.5)
+                                : AppTheme.lightBackground,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: isDark ? AppTheme.darkBorder : AppTheme.border,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.block, size: 20, color: AppTheme.error),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      ipValue,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w500,
+                                        fontFamily: 'monospace',
+                                        color: isDark
+                                            ? AppTheme.darkTextPrimary
+                                            : AppTheme.textPrimary,
+                                      ),
+                                    ),
+                                    if (ip['reason'] != null)
+                                      Text(
+                                        ip['reason'].toString(),
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: isDark
+                                              ? AppTheme.darkTextSecondary
+                                              : AppTheme.textSecondary,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              OutlinedButton(
+                                onPressed: () => _unblockIp(context, ipValue, ref, lang),
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppTheme.success,
+                                  side: BorderSide(color: AppTheme.success.withValues(alpha: 0.3)),
+                                ),
+                                child: Text(L10n.get('Unblock', lang)),
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
+                    ),
+              loading: () => const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: CircularProgressIndicator(),
+                ),
+              ),
+              error: (e, _) => Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(_formatErrorMessage(e, lang)),
                 ),
               ),
             ),

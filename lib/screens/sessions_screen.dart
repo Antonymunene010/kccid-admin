@@ -109,7 +109,44 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   bool _isRevoking = false;
   String? _revokingSessionId;
 
+  String _formatErrorMessage(Object error, String lang) {
+    final message = error is ApiException ? error.message : error.toString();
+    return '${L10n.get('Failed to revoke session', lang)}: $message';
+  }
+
+  Future<bool> _confirmRevoke(String lang) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(L10n.get('Revoke Session', lang)),
+        content: Text(
+          '${L10n.get('Are you sure you want to revoke this session?', lang)}\n\n${L10n.get('This cannot be undone. The user can sign in again to create a new session.', lang)}',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.error),
+            child: Text(L10n.get('Revoke Session', lang)),
+          ),
+        ],
+      ),
+    );
+
+    return confirmed ?? false;
+  }
+
   Future<void> _revokeSession(String sessionId) async {
+    final settingsState = ref.read(settingsProvider);
+    final lang = settingsState.settings['default_language'] as String? ?? 'en';
+    final confirmed = await _confirmRevoke(lang);
+    if (!confirmed || !mounted) {
+      return;
+    }
+
     setState(() {
       _isRevoking = true;
       _revokingSessionId = sessionId;
@@ -120,25 +157,25 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       await apiClient.post('/kccid/v1/admin/sessions/$sessionId/revoke');
       ref.invalidate(sessionsProvider);
       if (mounted) {
-        final settingsState = ref.read(settingsProvider);
-        final lang = settingsState.settings['default_language'] as String? ?? 'en';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(L10n.get('Session revoked successfully', lang)),
-            backgroundColor: AppTheme.success,
-          ),
-        );
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(L10n.get('Session revoked. The user can sign in again to create a new session.', lang)),
+              backgroundColor: AppTheme.success,
+            ),
+          );
       }
     } catch (e) {
       if (mounted) {
-        final settingsState = ref.read(settingsProvider);
-        final lang = settingsState.settings['default_language'] as String? ?? 'en';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${L10n.get('Failed to revoke session', lang)}: $e'),
-            backgroundColor: AppTheme.error,
-          ),
-        );
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(_formatErrorMessage(e, lang)),
+              backgroundColor: AppTheme.error,
+            ),
+          );
       }
     } finally {
       if (mounted) {
