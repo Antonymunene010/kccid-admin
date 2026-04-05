@@ -387,15 +387,32 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
                           : AppTheme.lightBackground,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Text(
-                      log.metadata.toString(),
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontFamily: 'monospace',
-                        color: isDark
-                            ? AppTheme.darkTextPrimary
-                            : AppTheme.textPrimary,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: log.metadata!.entries
+                          .map((entry) => Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: RichText(
+                                  text: TextSpan(
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: isDark
+                                          ? AppTheme.darkTextPrimary
+                                          : AppTheme.textPrimary,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: '${entry.key}: ',
+                                        style: const TextStyle(fontWeight: FontWeight.w600),
+                                      ),
+                                      TextSpan(
+                                        text: _formatMetadataValue(entry.value),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ))
+                          .toList(),
                     ),
                   ),
                 ],
@@ -411,6 +428,24 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
         ],
       ),
     );
+  }
+
+  String _formatMetadataValue(dynamic value) {
+    if (value == null) {
+      return '-';
+    }
+
+    if (value is Map) {
+      return value.entries
+          .map((entry) => '${entry.key}: ${_formatMetadataValue(entry.value)}')
+          .join(', ');
+    }
+
+    if (value is Iterable) {
+      return value.map(_formatMetadataValue).join(', ');
+    }
+
+    return value.toString();
   }
 
   Widget _buildDetailRow(String label, String? value, bool isDark,

@@ -54,10 +54,12 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     final previousSettings = Map<String, dynamic>.from(state.settings);
     final newSettings = Map<String, dynamic>.from(state.settings);
     newSettings[key] = value;
-    state = state.copyWith(settings: newSettings);
+    state = state.copyWith(settings: newSettings, error: null);
 
     try {
-      await _apiClient.put('/kccid/v1/admin/settings', body: {key: value});
+      final response = await _apiClient.put('/kccid/v1/admin/settings', body: {key: value});
+      final settings = response['settings'] as Map<String, dynamic>? ?? newSettings;
+      state = state.copyWith(settings: settings, error: null);
     } catch (e) {
       state = state.copyWith(settings: previousSettings, error: e.toString());
     }

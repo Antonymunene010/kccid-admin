@@ -422,6 +422,8 @@ class UserDetailScreen extends ConsumerWidget {
     final passwordController = TextEditingController();
     final confirmController = TextEditingController();
     String? validationError;
+    bool isPasswordVisible = false;
+    bool isConfirmPasswordVisible = false;
 
     final password = await showDialog<String>(
       context: context,
@@ -440,17 +442,47 @@ class UserDetailScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 TextField(
                   controller: passwordController,
-                  obscureText: true,
+                  obscureText: !isPasswordVisible,
                   decoration: InputDecoration(
                     labelText: L10n.get('New Password', lang),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          isPasswordVisible = !isPasswordVisible;
+                        });
+                      },
+                      tooltip: L10n.get(
+                        isPasswordVisible ? 'Hide password' : 'Show password',
+                        lang,
+                      ),
+                      icon: Icon(
+                        isPasswordVisible ? Icons.visibility_off : Icons.visibility,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: confirmController,
-                  obscureText: true,
+                  obscureText: !isConfirmPasswordVisible,
                   decoration: InputDecoration(
                     labelText: L10n.get('Confirm Password', lang),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          isConfirmPasswordVisible = !isConfirmPasswordVisible;
+                        });
+                      },
+                      tooltip: L10n.get(
+                        isConfirmPasswordVisible ? 'Hide password' : 'Show password',
+                        lang,
+                      ),
+                      icon: Icon(
+                        isConfirmPasswordVisible
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                    ),
                   ),
                   onSubmitted: (_) {
                     final passwordValue = passwordController.text;
