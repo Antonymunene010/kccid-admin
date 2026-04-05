@@ -413,6 +413,139 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _showSetPasswordDialog(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+    String lang,
+  ) async {
+    final passwordController = TextEditingController();
+    final confirmController = TextEditingController();
+    String? validationError;
+
+    final password = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(L10n.get('Set Password', lang)),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.get('Set a new password for this user. Existing sessions will be signed out immediately.', lang),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('New Password', lang),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Confirm Password', lang),
+                  ),
+                  onSubmitted: (_) {
+                    final passwordValue = passwordController.text;
+                    final confirmValue = confirmController.text;
+                    final isStrong = passwordValue.length >= 8 &&
+                        RegExp(r'[A-Z]').hasMatch(passwordValue) &&
+                        RegExp(r'[0-9]').hasMatch(passwordValue) &&
+                        RegExp(r'[@$!%*?&#]').hasMatch(passwordValue);
+
+                    if (passwordValue != confirmValue) {
+                      setDialogState(() {
+                        validationError = L10n.get('Passwords do not match.', lang);
+                      });
+                      return;
+                    }
+
+                    if (!isStrong) {
+                      setDialogState(() {
+                        validationError = L10n.get('Password must be at least 8 characters and include uppercase, number, and special character.', lang);
+                      });
+                      return;
+                    }
+
+                    Navigator.of(dialogContext).pop(passwordValue);
+                  },
+                ),
+                if (validationError != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    validationError!,
+                    style: TextStyle(color: AppTheme.error, fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(L10n.get('Cancel', lang)),
+            ),
+            FilledButton(
+              onPressed: () {
+                final passwordValue = passwordController.text;
+                final confirmValue = confirmController.text;
+                final isStrong = passwordValue.length >= 8 &&
+                    RegExp(r'[A-Z]').hasMatch(passwordValue) &&
+                    RegExp(r'[0-9]').hasMatch(passwordValue) &&
+                    RegExp(r'[@$!%*?&#]').hasMatch(passwordValue);
+
+                if (passwordValue != confirmValue) {
+                  setDialogState(() {
+                    validationError = L10n.get('Passwords do not match.', lang);
+                  });
+                  return;
+                }
+
+                if (!isStrong) {
+                  setDialogState(() {
+                    validationError = L10n.get('Password must be at least 8 characters and include uppercase, number, and special character.', lang);
+                  });
+                  return;
+                }
+
+                Navigator.of(dialogContext).pop(passwordValue);
+              },
+              child: Text(L10n.get('Set Password', lang)),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    passwordController.dispose();
+    confirmController.dispose();
+
+    if (password == null || password.isEmpty) {
+      return;
+    }
+
+    if (!context.mounted) {
+      return;
+    }
+
+    await _runAction(
+      context,
+      ref,
+      lang,
+      () => ref.read(userServiceProvider).setPassword(user.id, password),
+      refreshSessions: true,
+      refreshAuditLogs: true,
+      successMessage: L10n.get('Password updated successfully. Existing sessions have been signed out.', lang),
+    );
+  }
+
   Widget _buildActionsCard(BuildContext context, WidgetRef ref, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -440,28 +573,10 @@ class UserDetailScreen extends ConsumerWidget {
             ),
             _buildActionButton(
               context,
-              L10n.get('Reset Password', lang),
+              L10n.get('Set Password', lang),
               Icons.lock_reset,
               AppTheme.warning,
-              () async {
-                final confirmed = await _confirmAction(
-                  context,
-                  lang,
-                  L10n.get('Send password reset instructions?', lang),
-                  L10n.get('If triggered by mistake, the user can ignore the reset message and let it expire.', lang),
-                  L10n.get('Reset Password', lang),
-                  confirmColor: AppTheme.warning,
-                );
-                if (!confirmed || !context.mounted) return;
-
-                await _runAction(
-                  context,
-                  ref,
-                  lang,
-                  () => ref.read(userServiceProvider).resetPassword(user.id),
-                  successMessage: L10n.get('Password reset instructions sent.', lang),
-                );
-              },
+              () => _showSetPasswordDialog(context, ref, user, lang),
             ),
             _buildActionButton(
               context,

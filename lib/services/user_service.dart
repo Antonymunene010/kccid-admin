@@ -93,9 +93,16 @@ class UserService {
     return response['message'] as String? ?? 'User activated successfully.';
   }
 
-  Future<String> resetPassword(String id) async {
-    final response = await _apiClient.post('/kccid/v1/admin/users/$id/reset-password');
-    return response['message'] as String? ?? 'Password reset instructions sent successfully.';
+  Future<String> setPassword(String id, String password) async {
+    final response = await _apiClient.post(
+      '/kccid/v1/admin/users/$id/reset-password',
+      body: {
+        'password': password,
+        'password_confirmation': password,
+      },
+    );
+    return response['message'] as String? ??
+        'Password updated successfully. Existing sessions have been signed out.';
   }
 
   Future<List<UserSession>> getUserSessions(String userId) async {
