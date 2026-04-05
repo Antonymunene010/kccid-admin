@@ -65,7 +65,12 @@ class UserService {
 
   Future<User> getUser(String id) async {
     final response = await _apiClient.get('/kccid/v1/admin/users/$id');
-    return User.fromJson(response['user'] as Map<String, dynamic>);
+    final user = Map<String, dynamic>.from(response['user'] as Map<String, dynamic>);
+    final identities = response['identities'];
+    if (identities is List<dynamic> && !user.containsKey('identities')) {
+      user['identities'] = identities;
+    }
+    return User.fromJson(user);
   }
 
   Future<User> updateUser(String id, Map<String, dynamic> data) async {
@@ -76,18 +81,21 @@ class UserService {
     return User.fromJson(response['user'] as Map<String, dynamic>);
   }
 
-  Future<void> suspendUser(String id, {String? reason}) async {
-    await _apiClient.post('/kccid/v1/admin/users/$id/suspend', body: {
+  Future<String> suspendUser(String id, {String? reason}) async {
+    final response = await _apiClient.post('/kccid/v1/admin/users/$id/suspend', body: {
       if (reason != null) 'reason': reason,
     });
+    return response['message'] as String? ?? 'User suspended successfully.';
   }
 
-  Future<void> activateUser(String id) async {
-    await _apiClient.post('/kccid/v1/admin/users/$id/activate');
+  Future<String> activateUser(String id) async {
+    final response = await _apiClient.post('/kccid/v1/admin/users/$id/activate');
+    return response['message'] as String? ?? 'User activated successfully.';
   }
 
-  Future<void> resetPassword(String id) async {
-    await _apiClient.post('/kccid/v1/admin/users/$id/reset-password');
+  Future<String> resetPassword(String id) async {
+    final response = await _apiClient.post('/kccid/v1/admin/users/$id/reset-password');
+    return response['message'] as String? ?? 'Password reset instructions sent successfully.';
   }
 
   Future<List<UserSession>> getUserSessions(String userId) async {
@@ -99,13 +107,15 @@ class UserService {
         .toList();
   }
 
-  Future<void> revokeSession(String userId, String sessionId) async {
-    await _apiClient
-        .delete('/kccid/v1/admin/users/$userId/sessions/$sessionId');
+  Future<String> revokeSession(String userId, String sessionId) async {
+    final response = await _apiClient.post('/kccid/v1/admin/sessions/$sessionId/revoke');
+    return response['message'] as String? ?? 'Session revoked successfully.';
   }
 
-  Future<void> revokeAllSessions(String userId) async {
-    await _apiClient.delete('/kccid/v1/admin/users/$userId/sessions');
+  Future<String> revokeAllSessions(String userId) async {
+    final response =
+        await _apiClient.post('/kccid/v1/admin/users/$userId/sessions/revoke-all');
+    return response['message'] as String? ?? 'All sessions revoked successfully.';
   }
 
   Future<List<AuditLog>> getUserAuditLogs(String userId,

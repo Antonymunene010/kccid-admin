@@ -31,8 +31,6 @@ class UserDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildContent(BuildContext context, WidgetRef ref, User user, String lang) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -64,7 +62,7 @@ class UserDetailScreen extends ConsumerWidget {
                     Expanded(
                       child: Column(
                         children: [
-                          _buildActionsCard(context, user, lang),
+                          _buildActionsCard(context, ref, user, lang),
                           const SizedBox(height: 24),
                           _buildAuditLogCard(context, ref, lang),
                         ],
@@ -78,7 +76,7 @@ class UserDetailScreen extends ConsumerWidget {
                 children: [
                   _buildProfileCard(context, user, lang),
                   const SizedBox(height: 24),
-                  _buildActionsCard(context, user, lang),
+                  _buildActionsCard(context, ref, user, lang),
                   const SizedBox(height: 24),
                   _buildIdentitiesCard(context, user, lang),
                   const SizedBox(height: 24),
@@ -258,7 +256,116 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildActionsCard(BuildContext context, User user, String lang) {
+  void _showSnackBar(BuildContext context, String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+      ),
+    );
+  }
+
+  Future<void> _runAction(
+    BuildContext context,
+    WidgetRef ref,
+    String lang,
+    Future<String> Function() action, {
+    bool refreshUser = false,
+    bool refreshSessions = false,
+    bool refreshAuditLogs = false,
+    bool refreshUserList = false,
+  }) async {
+    try {
+      final message = await action();
+      if (!context.mounted) return;
+
+      if (refreshUser) {
+        ref.invalidate(userDetailProvider(userId));
+      }
+      if (refreshSessions) {
+        ref.invalidate(userSessionsProvider(userId));
+      }
+      if (refreshAuditLogs) {
+        ref.invalidate(userAuditLogsProvider(userId));
+      }
+      if (refreshUserList) {
+        ref.invalidate(userListProvider);
+      }
+
+      _showSnackBar(context, message, AppTheme.success);
+    } catch (e) {
+      if (!context.mounted) return;
+      _showSnackBar(
+        context,
+        '${L10n.get('Error', lang)}: $e',
+        AppTheme.error,
+      );
+    }
+  }
+
+  Future<void> _showEditProfileDialog(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+    String lang,
+  ) async {
+    final controller = TextEditingController(text: user.name ?? '');
+
+    final updatedName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(L10n.get('Edit Profile', lang)),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: L10n.get('Name', lang),
+            ),
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(L10n.get('Save', lang)),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (updatedName == null) {
+      return;
+    }
+
+    if (!context.mounted) {
+      return;
+    }
+
+    await _runAction(
+      context,
+      ref,
+      lang,
+      () async {
+        await ref.read(userServiceProvider).updateUser(user.id, {
+          'display_name': updatedName.isEmpty ? null : updatedName,
+        });
+        return L10n.get('Profile updated successfully.', lang);
+      },
+      refreshUser: true,
+      refreshUserList: true,
+    );
+  }
+
+  Widget _buildActionsCard(BuildContext context, WidgetRef ref, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Card(
@@ -281,21 +388,33 @@ class UserDetailScreen extends ConsumerWidget {
               L10n.get('Edit Profile', lang),
               Icons.edit,
               AppTheme.primaryBlue,
-              () {},
+              () => _showEditProfileDialog(context, ref, user, lang),
             ),
             _buildActionButton(
               context,
               L10n.get('Reset Password', lang),
               Icons.lock_reset,
               AppTheme.warning,
-              () {},
+              () => _runAction(
+                context,
+                ref,
+                lang,
+                () => ref.read(userServiceProvider).resetPassword(user.id),
+              ),
             ),
             _buildActionButton(
               context,
               L10n.get('Revoke All Sessions', lang),
               Icons.devices_other,
               AppTheme.warning,
-              () {},
+              () => _runAction(
+                context,
+                ref,
+                lang,
+                () => ref.read(userServiceProvider).revokeAllSessions(user.id),
+                refreshSessions: true,
+                refreshAuditLogs: true,
+              ),
             ),
             if (user.status == 'suspended')
               _buildActionButton(
@@ -303,7 +422,15 @@ class UserDetailScreen extends ConsumerWidget {
                 L10n.get('Activate User', lang),
                 Icons.check_circle,
                 AppTheme.success,
-                () {},
+                () => _runAction(
+                  context,
+                  ref,
+                  lang,
+                  () => ref.read(userServiceProvider).activateUser(user.id),
+                  refreshUser: true,
+                  refreshUserList: true,
+                  refreshAuditLogs: true,
+                ),
               )
             else
               _buildActionButton(
@@ -311,7 +438,16 @@ class UserDetailScreen extends ConsumerWidget {
                 L10n.get('Suspend User', lang),
                 Icons.block,
                 AppTheme.error,
-                () {},
+                () => _runAction(
+                  context,
+                  ref,
+                  lang,
+                  () => ref.read(userServiceProvider).suspendUser(user.id),
+                  refreshUser: true,
+                  refreshSessions: true,
+                  refreshUserList: true,
+                  refreshAuditLogs: true,
+                ),
               ),
           ],
         ),
@@ -326,8 +462,6 @@ class UserDetailScreen extends ConsumerWidget {
     Color color,
     VoidCallback onPressed,
   ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: SizedBox(
@@ -484,7 +618,7 @@ class UserDetailScreen extends ConsumerWidget {
                     )
                   : Column(
                       children: sessions
-                          .map((session) => _buildSessionItem(context, session, lang))
+                          .map((session) => _buildSessionItem(context, ref, session, lang))
                           .toList(),
                     ),
               loading: () => const Center(
@@ -501,7 +635,7 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSessionItem(BuildContext context, UserSession session, String lang) {
+  Widget _buildSessionItem(BuildContext context, WidgetRef ref, UserSession session, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
@@ -559,7 +693,16 @@ class UserDetailScreen extends ConsumerWidget {
             ),
           ),
           IconButton(
-            onPressed: () {},
+            onPressed: session.isActive
+                ? () => _runAction(
+                      context,
+                      ref,
+                      lang,
+                      () => ref.read(userServiceProvider).revokeSession(userId, session.id),
+                      refreshSessions: true,
+                      refreshAuditLogs: true,
+                    )
+                : null,
             icon: const Icon(Icons.logout, size: 18),
             tooltip: L10n.get('Revoke session', lang),
             color: AppTheme.error,
@@ -570,7 +713,6 @@ class UserDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildAuditLogCard(BuildContext context, WidgetRef ref, String lang) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final logsAsync = ref.watch(userAuditLogsProvider(userId));
 
     return logsAsync.when(
