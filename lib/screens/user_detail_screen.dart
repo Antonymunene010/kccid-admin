@@ -419,22 +419,6 @@ class UserDetailScreen extends ConsumerWidget {
     User user,
     String lang,
   ) async {
-    if (user.clientCount > 1) {
-      final clientNames = user.clients.map((client) => client.name).join(', ');
-      final confirmed = await _confirmAction(
-        context,
-        lang,
-        L10n.get('Reset password for all connected clients?', lang),
-        '${L10n.get('This user is connected to', lang)} $clientNames. ${L10n.get('Setting a password here will currently affect every connected client account for this user.', lang)}',
-        L10n.get('Continue', lang),
-        confirmColor: AppTheme.warning,
-      );
-
-      if (!confirmed || !context.mounted) {
-        return;
-      }
-    }
-
     final passwordController = TextEditingController();
     final confirmController = TextEditingController();
     String? validationError;
@@ -770,7 +754,7 @@ class UserDetailScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              L10n.get('Connected Clients', lang),
+              L10n.get('Auth Identities', lang),
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -778,9 +762,9 @@ class UserDetailScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            if (user.clients.isEmpty)
+            if (user.identities.isEmpty)
               Text(
-                L10n.get('No connected clients', lang),
+                L10n.get('No linked identities', lang),
                 style: TextStyle(
                   color: isDark
                       ? AppTheme.darkTextSecondary
@@ -788,7 +772,7 @@ class UserDetailScreen extends ConsumerWidget {
                 ),
               )
             else
-              ...user.clients.map((client) => Container(
+              ...user.identities.map((identity) => Container(
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
@@ -803,7 +787,7 @@ class UserDetailScreen extends ConsumerWidget {
                     child: Row(
                       children: [
                         Icon(
-                          _getProviderIcon(client.clientId),
+                          _getProviderIcon(identity.provider),
                           size: 24,
                           color: AppTheme.primaryBlue,
                         ),
@@ -813,7 +797,7 @@ class UserDetailScreen extends ConsumerWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                client.name,
+                                identity.providerLabel,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w500,
                                   color: isDark
@@ -821,9 +805,8 @@ class UserDetailScreen extends ConsumerWidget {
                                       : AppTheme.textPrimary,
                                 ),
                               ),
-                              const SizedBox(height: 4),
                               Text(
-                                client.clientId,
+                                '${L10n.get('Added', lang)} ${dateFormat.format(identity.createdAt)}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -831,28 +814,6 @@ class UserDetailScreen extends ConsumerWidget {
                                       : AppTheme.textSecondary,
                                 ),
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${L10n.get('Status', lang)}: ${client.status}${client.role != null ? ' • ${L10n.get('Role', lang)}: ${client.role}' : ''}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: isDark
-                                      ? AppTheme.darkTextSecondary
-                                      : AppTheme.textSecondary,
-                                ),
-                              ),
-                              if (client.createdAt != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  '${L10n.get('Added', lang)} ${dateFormat.format(client.createdAt!)}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: isDark
-                                        ? AppTheme.darkTextSecondary
-                                        : AppTheme.textSecondary,
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),

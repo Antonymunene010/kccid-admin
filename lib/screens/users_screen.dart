@@ -75,14 +75,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     final dateFormat = DateFormat('MMM d, yyyy');
     final params = ref.watch(userListParamsProvider);
 
-    Color chipBackgroundColor() => isDark
-        ? AppTheme.primaryBlue.withValues(alpha: 0.18)
-        : AppTheme.primaryBlue.withValues(alpha: 0.08);
-
-    Color chipTextColor() => isDark
-        ? AppTheme.darkTextPrimary
-        : AppTheme.primaryBlue;
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: DataTableCard(
@@ -145,49 +137,6 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                                 color: isDark
                                     ? AppTheme.darkTextSecondary
                                     : AppTheme.textSecondary,
-                              ),
-                            ),
-                          if (user.clients.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: user.clients
-                                  .take(3)
-                                  .map(
-                                    (client) => Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 4,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: chipBackgroundColor(),
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        client.name,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: chipTextColor(),
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                  .toList(),
-                            ),
-                          ],
-                          if (user.clientCount > 3)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 4),
-                              child: Text(
-                                '+${user.clientCount - 3} more',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isDark
-                                      ? AppTheme.darkTextSecondary
-                                      : AppTheme.textSecondary,
-                                ),
                               ),
                             ),
                         ],
