@@ -12,6 +12,7 @@ class User {
   final DateTime updatedAt;
   final List<AuthIdentity> identities;
   final List<String> roles;
+  final List<ConnectedApp> connectedApps;
 
   User({
     required this.id,
@@ -27,6 +28,7 @@ class User {
     required this.updatedAt,
     this.identities = const [],
     this.roles = const [],
+    this.connectedApps = const [],
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -56,6 +58,10 @@ class User {
               ?.map((e) => e as String)
               .toList() ??
           [],
+      connectedApps: (json['connected_apps'] as List<dynamic>?)
+              ?.map((e) => ConnectedApp.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
     );
   }
 
@@ -74,10 +80,16 @@ class User {
       'updated_at': updatedAt.toIso8601String(),
       'identities': identities.map((e) => e.toJson()).toList(),
       'roles': roles,
+      'connected_apps': connectedApps.map((e) => e.toJson()).toList(),
     };
   }
 
   String get displayName => name ?? email ?? phone ?? 'Unknown';
+
+  bool get hasMultipleApps => connectedApps.length > 1;
+
+  List<String> get connectedAppNames =>
+      connectedApps.map((a) => a.displayName).toList();
   
   String get statusLabel {
     switch (status) {
@@ -91,6 +103,23 @@ class User {
         return status;
     }
   }
+}
+
+class ConnectedApp {
+  final String clientId;
+  final String displayName;
+
+  ConnectedApp({required this.clientId, required this.displayName});
+
+  factory ConnectedApp.fromJson(Map<String, dynamic> json) => ConnectedApp(
+    clientId: json['client_id'] as String? ?? '',
+    displayName: json['display_name'] as String? ?? json['client_id'] as String? ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {
+    'client_id': clientId,
+    'display_name': displayName,
+  };
 }
 
 class AuthIdentity {

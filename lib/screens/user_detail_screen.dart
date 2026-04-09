@@ -53,6 +53,8 @@ class UserDetailScreen extends ConsumerWidget {
                         children: [
                           _buildProfileCard(context, user, lang),
                           const SizedBox(height: 24),
+                          _buildConnectedAppsCard(context, user, lang),
+                          const SizedBox(height: 24),
                           _buildIdentitiesCard(context, user, lang),
                           const SizedBox(height: 24),
                           _buildSessionsCard(context, ref, lang),
@@ -76,6 +78,8 @@ class UserDetailScreen extends ConsumerWidget {
               return Column(
                 children: [
                   _buildProfileCard(context, user, lang),
+                  const SizedBox(height: 24),
+                  _buildConnectedAppsCard(context, user, lang),
                   const SizedBox(height: 24),
                   _buildActionsCard(context, ref, user, lang),
                   const SizedBox(height: 24),
@@ -196,6 +200,89 @@ class UserDetailScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Widget _buildConnectedAppsCard(BuildContext context, User user, String lang) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final apps = user.connectedApps;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(
+                  L10n.get('Connected Apps', lang),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${apps.length}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.primaryBlue,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (apps.isEmpty)
+              Text(
+                L10n.get('No connected apps', lang),
+                style: TextStyle(
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                ),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: apps.map((app) => Chip(
+                  avatar: Icon(
+                    _getClientIcon(app.clientId),
+                    size: 18,
+                    color: AppTheme.primaryBlue,
+                  ),
+                  label: Text(app.displayName),
+                  backgroundColor: isDark
+                      ? AppTheme.darkCard.withValues(alpha: 0.5)
+                      : AppTheme.lightBackground,
+                  side: BorderSide(
+                    color: isDark ? AppTheme.darkBorder : AppTheme.border,
+                  ),
+                )).toList(),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  IconData _getClientIcon(String clientId) {
+    return switch (clientId) {
+      'bigk_wallet' || 'kcc_wallet' => Icons.account_balance_wallet,
+      'bigk_merchant' => Icons.storefront,
+      'bigk_admin' || 'plenorhub_admin' || 'kccid_admin' => Icons.admin_panel_settings,
+      'plenorhub' => Icons.shopping_bag,
+      'shuyi' => Icons.restaurant,
+      'kincore' => Icons.hub,
+      _ => Icons.apps,
+    };
   }
 
   Widget _buildInfoRow(String label, String value, bool isDark, String lang,
@@ -424,6 +511,8 @@ class UserDetailScreen extends ConsumerWidget {
     String? validationError;
     bool isPasswordVisible = false;
     bool isConfirmPasswordVisible = false;
+    final hasMultipleApps = user.hasMultipleApps;
+    final appNames = user.connectedAppNames;
 
     final password = await showDialog<String>(
       context: context,
@@ -439,6 +528,47 @@ class UserDetailScreen extends ConsumerWidget {
                 Text(
                   L10n.get('Set a new password for this user. Existing sessions will be signed out immediately.', lang),
                 ),
+                if (hasMultipleApps) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.warning.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.warning.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.link, size: 20, color: AppTheme.warning),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                L10n.get('Shared KCC ID Account', lang),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: AppTheme.warning,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'This user is connected to ${appNames.length} apps: ${appNames.join(', ')}. Changing the password will affect all of them.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.warning,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextField(
                   controller: passwordController,
