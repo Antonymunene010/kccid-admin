@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'theme/app_theme.dart';
 import 'widgets/widgets.dart';
@@ -7,7 +8,6 @@ import 'screens/screens.dart';
 import 'data/providers/providers.dart';
 import 'services/api_client.dart';
 import 'config/l10n.dart';
-import 'screens/settings_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +22,50 @@ class KccIdDashboardApp extends ConsumerStatefulWidget {
 }
 
 class _KccIdDashboardAppState extends ConsumerState<KccIdDashboardApp> {
-  ThemeMode _themeMode = ThemeMode.light;
+  static const _themeModeKey = 'theme_mode';
+  ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadThemeMode();
+  }
+
+  Future<void> _loadThemeMode() async {
+    final prefs = await SharedPreferences.getInstance();
+    final savedMode = prefs.getString(_themeModeKey) ?? 'system';
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _themeMode = switch (savedMode) {
+        'light' => ThemeMode.light,
+        'dark' => ThemeMode.dark,
+        _ => ThemeMode.system,
+      };
+    });
+  }
+
+  Future<void> _setThemeMode(ThemeMode themeMode) async {
+    final prefs = await SharedPreferences.getInstance();
+    final value = switch (themeMode) {
+      ThemeMode.light => 'light',
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+    };
+
+    await prefs.setString(_themeModeKey, value);
+
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _themeMode = themeMode;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,11 +77,7 @@ class _KccIdDashboardAppState extends ConsumerState<KccIdDashboardApp> {
       themeMode: _themeMode,
       home: _AppShell(
         themeMode: _themeMode,
-        onThemeToggle: (isDark) {
-          setState(() {
-            _themeMode = isDark ? ThemeMode.dark : ThemeMode.light;
-          });
-        },
+        onThemeModeChanged: _setThemeMode,
       ),
     );
   }
@@ -46,11 +85,11 @@ class _KccIdDashboardAppState extends ConsumerState<KccIdDashboardApp> {
 
 class _AppShell extends ConsumerStatefulWidget {
   final ThemeMode themeMode;
-  final ValueChanged<bool> onThemeToggle;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
 
   const _AppShell({
     required this.themeMode,
-    required this.onThemeToggle,
+    required this.onThemeModeChanged,
   });
 
   @override
@@ -150,8 +189,8 @@ class _AppShellState extends ConsumerState<_AppShell> {
       },
       user: currentUser,
       onSignOut: _handleSignOut,
-      onThemeToggle: widget.onThemeToggle,
-      isDarkMode: widget.themeMode == ThemeMode.dark,
+      themeMode: widget.themeMode,
+      onThemeModeChanged: widget.onThemeModeChanged,
       lang: languageCode,
       child: _buildCurrentPage(),
     );

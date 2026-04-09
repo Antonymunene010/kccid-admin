@@ -1,11 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/providers/auth_provider.dart';
 import '../theme/app_theme.dart';
 import '../services/api_client.dart';
 import '../config/l10n.dart';
 
 final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>((ref) {
-  return SettingsNotifier();
+  final notifier = SettingsNotifier();
+
+  ref.listen<AsyncValue<dynamic>>(authNotifierProvider, (previous, next) {
+    final wasAuthenticated = previous?.valueOrNull != null;
+    final isAuthenticated = next.valueOrNull != null;
+
+    if (!wasAuthenticated && isAuthenticated) {
+      notifier.ensureLoaded();
+    }
+
+    if (wasAuthenticated && !isAuthenticated) {
+      notifier.reset();
+    }
+  });
+
+  if (ref.read(authNotifierProvider).valueOrNull != null) {
+    notifier.ensureLoaded();
+  }
+
+  return notifier;
 });
 
 class SettingsState {
@@ -33,20 +53,43 @@ class SettingsState {
 }
 
 class SettingsNotifier extends StateNotifier<SettingsState> {
-  SettingsNotifier() : super(SettingsState()) {
-    loadSettings();
-  }
+  SettingsNotifier() : super(SettingsState(isLoading: false));
 
   final _apiClient = ApiClient();
+  bool _hasLoaded = false;
+  bool _isLoadingRequest = false;
+
+  Future<void> ensureLoaded() async {
+    if (_hasLoaded || _isLoadingRequest) {
+      return;
+    }
+
+    await loadSettings();
+  }
+
+  void reset() {
+    _hasLoaded = false;
+    _isLoadingRequest = false;
+    state = SettingsState(isLoading: false);
+  }
 
   Future<void> loadSettings() async {
+    if (_isLoadingRequest) {
+      return;
+    }
+
+    _isLoadingRequest = true;
     state = state.copyWith(isLoading: true, error: null);
+
     try {
       final response = await _apiClient.get('/kccid/v1/admin/settings');
       final settings = response['settings'] as Map<String, dynamic>? ?? {};
+      _hasLoaded = true;
       state = state.copyWith(isLoading: false, settings: settings);
     } catch (e) {
       state = state.copyWith(isLoading: false, error: e.toString());
+    } finally {
+      _isLoadingRequest = false;
     }
   }
 

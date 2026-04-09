@@ -11,8 +11,8 @@ class DashboardShell extends StatefulWidget {
   final List<String>? navigationLabels;
   final AdminUser? user;
   final VoidCallback onSignOut;
-  final ValueChanged<bool> onThemeToggle;
-  final bool isDarkMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ThemeMode themeMode;
   final String lang;
   final Widget? trailing;
 
@@ -25,8 +25,8 @@ class DashboardShell extends StatefulWidget {
     this.navigationLabels,
     this.user,
     required this.onSignOut,
-    required this.onThemeToggle,
-    required this.isDarkMode,
+    required this.onThemeModeChanged,
+    required this.themeMode,
     required this.lang,
     this.trailing,
   });
@@ -62,8 +62,8 @@ class _DashboardShellState extends State<DashboardShell> {
                   title: widget.title,
                   user: widget.user,
                   onSignOut: widget.onSignOut,
-                  onThemeToggle: widget.onThemeToggle,
-                  isDarkMode: widget.isDarkMode,
+                  onThemeModeChanged: widget.onThemeModeChanged,
+                  themeMode: widget.themeMode,
                   lang: widget.lang,
                   trailing: widget.trailing,
                 ),

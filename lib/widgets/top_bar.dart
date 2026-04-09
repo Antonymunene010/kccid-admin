@@ -7,8 +7,8 @@ class TopBar extends StatelessWidget {
   final String title;
   final AdminUser? user;
   final VoidCallback onSignOut;
-  final ValueChanged<bool> onThemeToggle;
-  final bool isDarkMode;
+  final ValueChanged<ThemeMode> onThemeModeChanged;
+  final ThemeMode themeMode;
   final String lang;
   final Widget? trailing;
 
@@ -17,8 +17,8 @@ class TopBar extends StatelessWidget {
     required this.title,
     this.user,
     required this.onSignOut,
-    required this.onThemeToggle,
-    required this.isDarkMode,
+    required this.onThemeModeChanged,
+    required this.themeMode,
     required this.lang,
     this.trailing,
   });
@@ -80,14 +80,49 @@ class TopBar extends StatelessWidget {
     return _NotificationMenu(isDark: isDark, lang: lang);
   }
 
+  IconData _themeIconForMode(ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => Icons.brightness_auto_outlined,
+      ThemeMode.light => Icons.light_mode_outlined,
+      ThemeMode.dark => Icons.dark_mode_outlined,
+    };
+  }
+
+  String _themeLabelForMode(ThemeMode mode) {
+    return switch (mode) {
+      ThemeMode.system => L10n.get('System', lang),
+      ThemeMode.light => L10n.get('Light', lang),
+      ThemeMode.dark => L10n.get('Dark', lang),
+    };
+  }
+
   Widget _buildThemeToggle(bool isDark) {
-    return IconButton(
-      onPressed: () => onThemeToggle(!isDarkMode),
-      icon: Icon(
-        isDarkMode ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+    return PopupMenuButton<ThemeMode>(
+      tooltip: L10n.get('Theme', lang),
+      onSelected: onThemeModeChanged,
+      itemBuilder: (context) => ThemeMode.values
+          .map(
+            (mode) => PopupMenuItem<ThemeMode>(
+              value: mode,
+              child: Row(
+                children: [
+                  if (themeMode == mode)
+                    const Icon(Icons.check, size: 18)
+                  else
+                    const SizedBox(width: 18),
+                  const SizedBox(width: 8),
+                  Icon(_themeIconForMode(mode), size: 18),
+                  const SizedBox(width: 8),
+                  Text(_themeLabelForMode(mode)),
+                ],
+              ),
+            ),
+          )
+          .toList(),
+      child: Icon(
+        _themeIconForMode(themeMode),
         color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
       ),
-      tooltip: isDarkMode ? L10n.get('Light mode', lang) : L10n.get('Dark mode', lang),
     );
   }
 
