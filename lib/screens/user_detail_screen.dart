@@ -185,6 +185,13 @@ class UserDetailScreen extends ConsumerWidget {
                 verified: user.phoneVerified),
             _buildInfoRow(L10n.get('Name', lang), user.name ?? L10n.get('Not set', lang), isDark, lang),
             _buildInfoRow(
+              L10n.get('Two-Factor Authentication', lang),
+              '',
+              isDark,
+              lang,
+              badge: _buildMfaBadge(user.mfaEnabled, lang),
+            ),
+            _buildInfoRow(
               L10n.get('Last Login', lang),
               user.lastLoginAt != null
                   ? dateFormat.format(user.lastLoginAt!)
@@ -337,6 +344,38 @@ class UserDetailScreen extends ConsumerWidget {
                   ),
                 ],
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMfaBadge(bool enabled, String lang) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: (enabled ? AppTheme.success : AppTheme.textMuted).withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: (enabled ? AppTheme.success : AppTheme.textMuted).withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            enabled ? Icons.verified_user : Icons.shield_outlined,
+            size: 14,
+            color: enabled ? AppTheme.success : AppTheme.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            L10n.get(enabled ? 'Enabled' : 'Off', lang),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: enabled ? AppTheme.success : AppTheme.textMuted,
             ),
           ),
         ],

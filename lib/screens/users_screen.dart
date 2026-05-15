@@ -90,6 +90,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
         columns: [
           DataColumn(label: Text(L10n.get('User', lang))),
           DataColumn(label: Text(L10n.get('Status', lang))),
+          DataColumn(label: Text(L10n.get('2FA', lang))),
           DataColumn(label: Text(L10n.get('Last Login', lang))),
           DataColumn(label: Text(L10n.get('Created', lang))),
           DataColumn(label: Text(L10n.get('Actions', lang))),
@@ -146,6 +147,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                 ),
               ),
               DataCell(UserStatusBadge(status: user.status, lang: lang)),
+              DataCell(_build2faBadge(user.mfaEnabled, lang)),
               DataCell(
                 Text(
                   user.lastLoginAt != null
@@ -241,6 +243,38 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
             ],
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Widget _build2faBadge(bool enabled, String lang) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: (enabled ? AppTheme.success : AppTheme.textMuted).withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: (enabled ? AppTheme.success : AppTheme.textMuted).withValues(alpha: 0.25),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            enabled ? Icons.verified_user : Icons.shield_outlined,
+            size: 14,
+            color: enabled ? AppTheme.success : AppTheme.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Text(
+            L10n.get(enabled ? 'Enabled' : 'Off', lang),
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: enabled ? AppTheme.success : AppTheme.textMuted,
+            ),
+          ),
+        ],
       ),
     );
   }
