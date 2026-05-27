@@ -57,10 +57,13 @@ cd kccid/dashboard
 flutter pub get
 ```
 
-3. Configure the API endpoint in `lib/config/app_config.dart`:
-```dart
-static String get apiBaseUrl => 'https://your-kccid-api.com';
+3. Configure the API endpoint when building or running if you need to override production:
+```bash
+flutter run -d chrome --dart-define=API_BASE_URL=https://auth.bigkpay.com
+flutter build web --dart-define=API_BASE_URL=https://auth.bigkpay.com
 ```
+
+If omitted, the dashboard defaults to `https://auth.bigkpay.com`.
 
 4. Run the app:
 ```bash
