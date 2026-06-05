@@ -204,6 +204,16 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                         ],
                       ),
                     ),
+                    PopupMenuItem(
+                      value: 'password',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.lock_reset, size: 18),
+                          const SizedBox(width: 8),
+                          Text(L10n.get('Set Password', lang)),
+                        ],
+                      ),
+                    ),
                     const PopupMenuDivider(),
                     PopupMenuItem(
                       value: user.status == 'suspended' ? 'activate' : 'suspend',
@@ -238,6 +248,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                       widget.onUserSelected?.call(user.id);
                     } else if (value == 'edit') {
                       _showEditProfileDialog(context, user, lang);
+                    } else if (value == 'password') {
+                      _showSetPasswordDialog(context, user, lang);
                     } else if (value == 'sessions') {
                       widget.onUserSelected?.call(user.id);
                     } else if (value == 'suspend') {
@@ -503,6 +515,229 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           ..showSnackBar(
             SnackBar(
               content: Text('${L10n.get('Failed to activate user', lang)}: $e'),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+      }
+    }
+  }
+
+  Future<void> _showSetPasswordDialog(
+    BuildContext context,
+    User user,
+    String lang,
+  ) async {
+    final passwordController = TextEditingController();
+    final confirmController = TextEditingController();
+    String? validationError;
+    bool isPasswordVisible = false;
+    bool isConfirmPasswordVisible = false;
+    final hasMultipleApps = user.hasMultipleApps;
+    final appNames = user.connectedAppNames;
+
+    final password = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(L10n.get('Set Password', lang)),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.get('Set a new password for this user. Existing sessions will be signed out immediately.', lang),
+                ),
+                if (hasMultipleApps) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.warning.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.warning.withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.link, size: 20, color: AppTheme.warning),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                L10n.get('Shared KCC ID Account', lang),
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 13,
+                                  color: AppTheme.warning,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'This user is connected to ${appNames.length} apps: ${appNames.join(', ')}. Changing the password will affect all of them.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.warning,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: passwordController,
+                  obscureText: !isPasswordVisible,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('New Password', lang),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          isPasswordVisible = !isPasswordVisible;
+                        });
+                      },
+                      tooltip: L10n.get(
+                        isPasswordVisible ? 'Hide password' : 'Show password',
+                        lang,
+                      ),
+                      icon: Icon(
+                        isPasswordVisible ? Icons.visibility_off : Icons.visibility,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: confirmController,
+                  obscureText: !isConfirmPasswordVisible,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Confirm Password', lang),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        setDialogState(() {
+                          isConfirmPasswordVisible = !isConfirmPasswordVisible;
+                        });
+                      },
+                      tooltip: L10n.get(
+                        isConfirmPasswordVisible ? 'Hide password' : 'Show password',
+                        lang,
+                      ),
+                      icon: Icon(
+                        isConfirmPasswordVisible
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                    ),
+                  ),
+                  onSubmitted: (_) {
+                    final passwordValue = passwordController.text;
+                    final confirmValue = confirmController.text;
+                    final isStrong = passwordValue.length >= 8 &&
+                        RegExp(r'[A-Z]').hasMatch(passwordValue) &&
+                        RegExp(r'[0-9]').hasMatch(passwordValue) &&
+                        RegExp(r'[@$!%*?&#]').hasMatch(passwordValue);
+
+                    if (passwordValue != confirmValue) {
+                      setDialogState(() {
+                        validationError = L10n.get('Passwords do not match.', lang);
+                      });
+                      return;
+                    }
+
+                    if (!isStrong) {
+                      setDialogState(() {
+                        validationError = L10n.get('Password must be at least 8 characters and include uppercase, number, and special character.', lang);
+                      });
+                      return;
+                    }
+
+                    Navigator.of(dialogContext).pop(passwordValue);
+                  },
+                ),
+                if (validationError != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    validationError!,
+                    style: TextStyle(color: AppTheme.error, fontSize: 12),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(L10n.get('Cancel', lang)),
+            ),
+            FilledButton(
+              onPressed: () {
+                final passwordValue = passwordController.text;
+                final confirmValue = confirmController.text;
+                final isStrong = passwordValue.length >= 8 &&
+                    RegExp(r'[A-Z]').hasMatch(passwordValue) &&
+                    RegExp(r'[0-9]').hasMatch(passwordValue) &&
+                    RegExp(r'[@$!%*?&#]').hasMatch(passwordValue);
+
+                if (passwordValue != confirmValue) {
+                  setDialogState(() {
+                    validationError = L10n.get('Passwords do not match.', lang);
+                  });
+                  return;
+                }
+
+                if (!isStrong) {
+                  setDialogState(() {
+                    validationError = L10n.get('Password must be at least 8 characters and include uppercase, number, and special character.', lang);
+                  });
+                  return;
+                }
+
+                Navigator.of(dialogContext).pop(passwordValue);
+              },
+              child: Text(L10n.get('Set Password', lang)),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    passwordController.dispose();
+    confirmController.dispose();
+
+    if (password == null || password.isEmpty) {
+      return;
+    }
+
+    if (!context.mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(userServiceProvider).setPassword(user.id, password);
+      ref.invalidate(userListProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(L10n.get('Password updated successfully. Existing sessions have been signed out.', lang)),
+              backgroundColor: AppTheme.success,
+            ),
+          );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${L10n.get('Failed to set password', lang)}: $e'),
               backgroundColor: AppTheme.error,
             ),
           );
