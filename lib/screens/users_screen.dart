@@ -236,6 +236,14 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                   onSelected: (value) {
                     if (value == 'view') {
                       widget.onUserSelected?.call(user.id);
+                    } else if (value == 'edit') {
+                      _showEditProfileDialog(context, user, lang);
+                    } else if (value == 'sessions') {
+                      widget.onUserSelected?.call(user.id);
+                    } else if (value == 'suspend') {
+                      _suspendUser(context, user, lang);
+                    } else if (value == 'activate') {
+                      _activateUser(context, user, lang);
                     }
                   },
                 ),
@@ -317,5 +325,188 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _showEditProfileDialog(
+    BuildContext context,
+    User user,
+    String lang,
+  ) async {
+    final controller = TextEditingController(text: user.name ?? '');
+
+    final updatedName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(L10n.get('Edit Profile', lang)),
+        content: SizedBox(
+          width: 360,
+          child: TextField(
+            controller: controller,
+            decoration: InputDecoration(
+              labelText: L10n.get('Name', lang),
+            ),
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (value) => Navigator.of(dialogContext).pop(value.trim()),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(L10n.get('Save', lang)),
+          ),
+        ],
+      ),
+    );
+
+    controller.dispose();
+
+    if (updatedName == null) {
+      return;
+    }
+
+    if (!context.mounted) {
+      return;
+    }
+
+    try {
+      await ref.read(userServiceProvider).updateUser(user.id, {
+        'display_name': updatedName.isEmpty ? null : updatedName,
+      });
+      ref.invalidate(userListProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(L10n.get('Profile updated successfully.', lang)),
+              backgroundColor: AppTheme.success,
+            ),
+          );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${L10n.get('Failed to update profile', lang)}: $e'),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+      }
+    }
+  }
+
+  Future<bool> _confirmAction(
+    BuildContext context,
+    String lang,
+    String title,
+    String message,
+    String confirmLabel, {
+    Color? confirmColor,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: confirmColor == null
+                ? null
+                : FilledButton.styleFrom(backgroundColor: confirmColor),
+            child: Text(confirmLabel),
+          ),
+        ],
+      ),
+    );
+
+    return confirmed ?? false;
+  }
+
+  Future<void> _suspendUser(BuildContext context, User user, String lang) async {
+    final confirmed = await _confirmAction(
+      context,
+      lang,
+      L10n.get('Suspend this user?', lang),
+      L10n.get('The user will not be able to sign in until you activate them again.', lang),
+      L10n.get('Suspend User', lang),
+      confirmColor: AppTheme.error,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    try {
+      await ref.read(userServiceProvider).suspendUser(user.id);
+      ref.invalidate(userListProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(L10n.get('User suspended.', lang)),
+              backgroundColor: AppTheme.success,
+            ),
+          );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${L10n.get('Failed to suspend user', lang)}: $e'),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+      }
+    }
+  }
+
+  Future<void> _activateUser(BuildContext context, User user, String lang) async {
+    final confirmed = await _confirmAction(
+      context,
+      lang,
+      L10n.get('Activate this user?', lang),
+      L10n.get('The user will regain access immediately.', lang),
+      L10n.get('Activate User', lang),
+      confirmColor: AppTheme.success,
+    );
+    if (!confirmed || !context.mounted) return;
+
+    try {
+      await ref.read(userServiceProvider).activateUser(user.id);
+      ref.invalidate(userListProvider);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(L10n.get('User reactivated successfully.', lang)),
+              backgroundColor: AppTheme.success,
+            ),
+          );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text('${L10n.get('Failed to activate user', lang)}: $e'),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+      }
+    }
   }
 }
