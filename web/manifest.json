@@ -1,12 +1,12 @@
 {
-    "name": "kccid_dashboard",
-    "short_name": "kccid_dashboard",
+    "name": "KCC ID Admin",
+    "short_name": "KCC ID",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0F172A",
+    "theme_color": "#0D9488",
+    "description": "KCC ID identity and access control dashboard.",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
