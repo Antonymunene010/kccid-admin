@@ -171,7 +171,7 @@ class KpiCardGrid extends StatelessWidget {
       builder: (context, constraints) {
         int columns = crossAxisCount;
         final w = constraints.maxWidth;
-        if (w < 400) {
+        if (w < 280) {
           columns = 1;
         } else if (w < Breakpoints.mobile) {
           columns = 2;
