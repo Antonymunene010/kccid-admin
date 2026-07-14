@@ -33,7 +33,7 @@ class UserDetailScreen extends ConsumerWidget {
 
   Widget _buildContent(BuildContext context, WidgetRef ref, User user, String lang) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: context.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -43,7 +43,7 @@ class UserDetailScreen extends ConsumerWidget {
           const SizedBox(height: 24),
           LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth > 900) {
+              if (constraints.maxWidth > Breakpoints.tablet) {
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -107,18 +107,20 @@ class UserDetailScreen extends ConsumerWidget {
 
   Widget _buildHeader(BuildContext context, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final avatarRadius = context.isMobile ? 26.0 : 32.0;
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         CircleAvatar(
-          radius: 32,
+          radius: avatarRadius,
           backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
           child: Text(
             user.displayName[0].toUpperCase(),
-            style: const TextStyle(
+            style: TextStyle(
               color: AppTheme.primaryBlue,
               fontWeight: FontWeight.bold,
-              fontSize: 24,
+              fontSize: context.isMobile ? 20 : 24,
             ),
           ),
         ),
@@ -127,23 +129,21 @@ class UserDetailScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Text(
-                    user.displayName,
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: isDark
-                          ? AppTheme.darkTextPrimary
-                          : AppTheme.textPrimary,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  UserStatusBadge(status: user.status, lang: lang),
-                ],
+              Text(
+                user.displayName,
+                style: TextStyle(
+                  fontSize: context.isMobile ? 20 : 24,
+                  fontWeight: FontWeight.bold,
+                  color: isDark
+                      ? AppTheme.darkTextPrimary
+                      : AppTheme.textPrimary,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
+              UserStatusBadge(status: user.status, lang: lang),
+              const SizedBox(height: 6),
               Text(
                 '${L10n.get('ID', lang)}: ${user.id}',
                 style: TextStyle(
@@ -294,59 +294,69 @@ class UserDetailScreen extends ConsumerWidget {
 
   Widget _buildInfoRow(String label, String value, bool isDark, String lang,
       {bool? verified, Widget? badge}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                color: isDark
-                    ? AppTheme.darkTextSecondary
-                    : AppTheme.textSecondary,
-              ),
-            ),
+    final labelStyle = TextStyle(
+      fontSize: 13,
+      color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+    );
+    final valueStyle = TextStyle(
+      fontSize: 14,
+      fontWeight: FontWeight.w500,
+      color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+    );
+
+    final valueBlock = Wrap(
+      spacing: 8,
+      runSpacing: 6,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (badge != null)
+          badge
+        else
+          Text(value, style: valueStyle),
+        if (verified != null) ...[
+          Icon(
+            verified ? Icons.verified : Icons.error_outline,
+            size: 16,
+            color: verified ? AppTheme.success : AppTheme.warning,
           ),
-          Expanded(
-            child: Row(
-              children: [
-                if (badge != null)
-                  badge
-                else
-                  Text(
-                    value,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: isDark
-                          ? AppTheme.darkTextPrimary
-                          : AppTheme.textPrimary,
-                    ),
-                  ),
-                if (verified != null) ...[
-                  const SizedBox(width: 8),
-                  Icon(
-                    verified ? Icons.verified : Icons.error_outline,
-                    size: 16,
-                    color: verified ? AppTheme.success : AppTheme.warning,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    verified ? L10n.get('Verified', lang) : L10n.get('Unverified', lang),
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: verified ? AppTheme.success : AppTheme.warning,
-                    ),
-                  ),
-                ],
-              ],
+          Text(
+            verified
+                ? L10n.get('Verified', lang)
+                : L10n.get('Unverified', lang),
+            style: TextStyle(
+              fontSize: 12,
+              color: verified ? AppTheme.success : AppTheme.warning,
             ),
           ),
         ],
+      ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 360) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: labelStyle),
+                const SizedBox(height: 4),
+                valueBlock,
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: constraints.maxWidth < 480 ? 96 : 120,
+                child: Text(label, style: labelStyle),
+              ),
+              Expanded(child: valueBlock),
+            ],
+          );
+        },
       ),
     );
   }

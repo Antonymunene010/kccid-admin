@@ -10,7 +10,7 @@ class DashboardService {
 
   Future<DashboardStats> getStats() async {
     final response = await _apiClient.get('/kccid/v1/admin/dashboard/stats');
-    return DashboardStats.fromJson(response as Map<String, dynamic>);
+    return DashboardStats.fromJson(response);
   }
 
   Future<List<LoginTrend>> getLoginTrends({int days = 30}) async {

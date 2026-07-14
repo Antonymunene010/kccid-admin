@@ -102,7 +102,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
     final params = ref.watch(auditLogParamsProvider);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: context.pagePadding,
       child: DataTableCard(
         title: L10n.get('Audit Logs', lang),
         subtitle: '${response.total} ${L10n.get('total entries', lang)}',
@@ -113,6 +113,47 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
           ref.read(auditLogParamsProvider.notifier).state =
               params.copyWith(page: page);
         },
+        mobileRows: response.data
+            .map(
+              (log) => MobileTableRow(
+                title: log.actionLabel,
+                subtitle: dateFormat.format(log.createdAt),
+                leading: Icon(
+                  _getActionIcon(log.action),
+                  size: 20,
+                  color: _getActionColor(log.action),
+                ),
+                badges: [
+                  log.success
+                      ? StatusBadge.success(
+                          L10n.get('Success', lang),
+                          small: true,
+                        )
+                      : StatusBadge.error(
+                          L10n.get('Failed', lang),
+                          small: true,
+                        ),
+                ],
+                fields: [
+                  MapEntry(L10n.get('Actor', lang), log.actorDisplay),
+                  MapEntry(
+                    L10n.get('Target', lang),
+                    log.targetType != null ? log.targetDisplay : '-',
+                  ),
+                  MapEntry(
+                    L10n.get('IP Address', lang),
+                    log.ipAddress ?? 'Unknown',
+                  ),
+                ],
+                trailing: IconButton(
+                  onPressed: () => _showLogDetail(context, log, lang),
+                  icon: const Icon(Icons.info_outline, size: 18),
+                  tooltip: 'View details',
+                ),
+                onTap: () => _showLogDetail(context, log, lang),
+              ),
+            )
+            .toList(),
         columns: [
           DataColumn(label: Text(L10n.get('Timestamp', lang))),
           DataColumn(label: Text(L10n.get('Action', lang))),
@@ -236,7 +277,10 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
               ),
               DataCell(
                 log.success
-                    ? StatusBadge.success(L10n.get('Success', lang), small: true)
+                    ? StatusBadge.success(
+                        L10n.get('Success', lang),
+                        small: true,
+                      )
                     : StatusBadge.error(L10n.get('Failed', lang), small: true),
               ),
               DataCell(

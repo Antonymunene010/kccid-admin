@@ -29,12 +29,63 @@ class AppTheme {
   static const Color border = Color(0xFFE2E8F0);
   static const Color darkBorder = Color(0xFF334155);
 
+  static TextTheme _textTheme(Color primary, Color secondary) {
+    return TextTheme(
+      displayLarge: TextStyle(
+        fontSize: 32,
+        fontWeight: FontWeight.w700,
+        color: primary,
+        letterSpacing: -0.5,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: 24,
+        fontWeight: FontWeight.w600,
+        color: primary,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w600,
+        color: primary,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        color: primary,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w400,
+        color: primary,
+        height: 1.4,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w400,
+        color: primary,
+        height: 1.4,
+      ),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        color: secondary,
+        height: 1.35,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w500,
+        color: primary,
+      ),
+    );
+  }
+
   static ThemeData lightTheme() {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
       primaryColor: primaryBlue,
       scaffoldBackgroundColor: lightBackground,
+      visualDensity: VisualDensity.standard,
+      textTheme: _textTheme(textPrimary, textSecondary),
       colorScheme: const ColorScheme.light(
         primary: primaryBlue,
         secondary: accentBlue,
@@ -50,6 +101,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: lightCard,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: border),
@@ -99,6 +151,8 @@ class AppTheme {
       brightness: Brightness.dark,
       primaryColor: primaryBlue,
       scaffoldBackgroundColor: darkBackground,
+      visualDensity: VisualDensity.standard,
+      textTheme: _textTheme(darkTextPrimary, darkTextSecondary),
       colorScheme: const ColorScheme.dark(
         primary: primaryBlue,
         secondary: accentBlue,
@@ -114,6 +168,7 @@ class AppTheme {
       cardTheme: CardThemeData(
         color: darkSurface,
         elevation: 0,
+        margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: const BorderSide(color: darkBorder),

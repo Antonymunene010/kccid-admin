@@ -81,7 +81,7 @@ class DashboardScreen extends ConsumerWidget {
     final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: context.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -213,7 +213,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget _buildChartsRow(BuildContext context, WidgetRef ref, String lang) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 900;
+        final isWide = constraints.maxWidth > Breakpoints.tablet;
 
         if (isWide) {
           return Row(
@@ -387,7 +387,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget _buildBottomRow(BuildContext context, WidgetRef ref, String lang) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isWide = constraints.maxWidth > 900;
+        final isWide = constraints.maxWidth > Breakpoints.tablet;
 
         if (isWide) {
           return Row(

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
 import '../services/auth_service.dart';
+import '../theme/breakpoints.dart';
+import '../theme/app_theme.dart';
 
 class DashboardShell extends StatefulWidget {
   final Widget child;
@@ -37,9 +39,59 @@ class DashboardShell extends StatefulWidget {
 
 class _DashboardShellState extends State<DashboardShell> {
   bool _isSidebarCollapsed = false;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  void _handleNavigate(int index) {
+    widget.onNavigate(index);
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      Navigator.of(context).pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final useDrawer = context.useDrawerNav;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (useDrawer) {
+      return Scaffold(
+        key: _scaffoldKey,
+        drawer: Drawer(
+          width: 280,
+          backgroundColor:
+              isDark ? AppTheme.darkSurface : AppTheme.lightSurface,
+          child: SafeArea(
+            child: Sidebar(
+              selectedIndex: widget.selectedIndex,
+              onItemSelected: _handleNavigate,
+              itemTitles: widget.navigationLabels,
+              isCollapsed: false,
+              lang: widget.lang,
+              onToggleCollapse: () {},
+              showCollapseControl: false,
+              fillWidth: true,
+            ),
+          ),
+        ),
+        body: Column(
+          children: [
+            TopBar(
+              title: widget.title,
+              user: widget.user,
+              onSignOut: widget.onSignOut,
+              onThemeModeChanged: widget.onThemeModeChanged,
+              themeMode: widget.themeMode,
+              lang: widget.lang,
+              trailing: widget.trailing,
+              onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+              compact: true,
+            ),
+            Expanded(child: widget.child),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       body: Row(
         children: [
@@ -66,10 +118,9 @@ class _DashboardShellState extends State<DashboardShell> {
                   themeMode: widget.themeMode,
                   lang: widget.lang,
                   trailing: widget.trailing,
+                  compact: context.isTablet,
                 ),
-                Expanded(
-                  child: widget.child,
-                ),
+                Expanded(child: widget.child),
               ],
             ),
           ),

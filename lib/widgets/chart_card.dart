@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 
 class ChartCard extends StatelessWidget {
   final String title;
   final String? subtitle;
   final Widget chart;
   final Widget? trailing;
-  final double height;
+  final double? height;
   final bool isLoading;
 
   const ChartCard({
@@ -16,57 +17,80 @@ class ChartCard extends StatelessWidget {
     this.subtitle,
     required this.chart,
     this.trailing,
-    this.height = 300,
+    this.height,
     this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final chartH = height ?? context.chartHeight;
+    final pad = context.isMobile ? 14.0 : 20.0;
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(pad),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final stackTrailing = trailing != null &&
+                    constraints.maxWidth < Breakpoints.mobile;
+
+                final titleBlock = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: context.isMobile ? 15 : 16,
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? AppTheme.darkTextPrimary
+                            : AppTheme.textPrimary,
+                      ),
+                    ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 4),
                       Text(
-                        title,
+                        subtitle!,
                         style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
                           color: isDark
-                              ? AppTheme.darkTextPrimary
-                              : AppTheme.textPrimary,
+                              ? AppTheme.darkTextSecondary
+                              : AppTheme.textSecondary,
                         ),
                       ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          subtitle!,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: isDark
-                                ? AppTheme.darkTextSecondary
-                                : AppTheme.textSecondary,
-                          ),
-                        ),
-                      ],
                     ],
-                  ),
-                ),
-                if (trailing != null) trailing!,
-              ],
+                  ],
+                );
+
+                if (trailing == null) return titleBlock;
+
+                if (stackTrailing) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      titleBlock,
+                      const SizedBox(height: 12),
+                      trailing!,
+                    ],
+                  );
+                }
+
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: titleBlock),
+                    Flexible(child: trailing!),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 24),
+            SizedBox(height: context.isMobile ? 16 : 24),
             SizedBox(
-              height: height,
+              height: chartH,
               child: isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : chart,
@@ -93,6 +117,8 @@ class LoginTrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final barWidth = context.isMobile ? 6.0 : 12.0;
+    final labelStep = labels.length > 10 && context.isMobile ? 2 : 1;
 
     return BarChart(
       BarChartData(
@@ -106,7 +132,7 @@ class LoginTrendChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 40,
+              reservedSize: context.isMobile ? 28 : 40,
               getTitlesWidget: (value, meta) {
                 if (value == 0) return const SizedBox.shrink();
                 return Text(
@@ -127,7 +153,9 @@ class LoginTrendChart extends StatelessWidget {
               reservedSize: 30,
               getTitlesWidget: (value, meta) {
                 final index = value.toInt();
-                if (index >= 0 && index < labels.length) {
+                if (index >= 0 &&
+                    index < labels.length &&
+                    index % labelStep == 0) {
                   return Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: Text(
@@ -170,19 +198,21 @@ class LoginTrendChart extends StatelessWidget {
           final fVal = failureData.length > i ? failureData[i].y : 0.0;
           return BarChartGroupData(
             x: i,
-            barsSpace: 4,
+            barsSpace: context.isMobile ? 2 : 4,
             barRods: [
               BarChartRodData(
                 toY: sVal,
                 color: AppTheme.success,
-                width: 12,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                width: barWidth,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(4)),
               ),
               BarChartRodData(
                 toY: fVal,
                 color: AppTheme.error,
-                width: 12,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                width: barWidth,
+                borderRadius:
+                    const BorderRadius.vertical(top: Radius.circular(4)),
               ),
             ],
           );
@@ -205,7 +235,7 @@ class ProviderDistributionChart extends StatelessWidget {
     return PieChart(
       PieChartData(
         sectionsSpace: 2,
-        centerSpaceRadius: 60,
+        centerSpaceRadius: context.isMobile ? 40 : 60,
         sections: sections,
       ),
     );
@@ -241,7 +271,7 @@ class TopClientsBarChart extends StatelessWidget {
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
-              reservedSize: 40,
+              reservedSize: context.isMobile ? 28 : 40,
               getTitlesWidget: (value, meta) {
                 return Text(
                   value.toInt().toString(),

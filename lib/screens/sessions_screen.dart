@@ -209,7 +209,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
         ),
       ),
       data: (data) => SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: context.pagePadding,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -317,6 +317,25 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       );
     }
 
+    Widget revokeButton(UserSession session, bool isRevokingThis) {
+      if (!session.isActive) return const SizedBox.shrink();
+      return OutlinedButton(
+        onPressed: isRevokingThis ? null : () => _revokeSession(session.id),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppTheme.error,
+          side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        ),
+        child: isRevokingThis
+            ? const SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(L10n.get('Revoke', lang)),
+      );
+    }
+
     return DataTableCard(
       title: L10n.get('Active Sessions', lang),
       subtitle: '${data.total} ${L10n.get('total sessions', lang)}',
@@ -326,6 +345,39 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       onPageChanged: (newPage) {
         ref.read(sessionsPageProvider.notifier).state = newPage;
       },
+      mobileRows: sessions.map((session) {
+        final isRevokingThis = _isRevoking && _revokingSessionId == session.id;
+        return MobileTableRow(
+          title: session.userEmail ?? L10n.get('Unknown', lang),
+          subtitle: session.deviceDisplay,
+          badges: [
+            StatusBadge.info(
+              session.clientName ?? L10n.get('Unknown', lang),
+              small: true,
+            ),
+            session.isActive
+                ? StatusBadge.success(L10n.get('Active', lang), small: true)
+                : StatusBadge.error(L10n.get('Expired', lang), small: true),
+          ],
+          fields: [
+            MapEntry(
+              L10n.get('Location', lang),
+              _getLocationDisplay(session, lang),
+            ),
+            MapEntry(
+              L10n.get('Last Activity', lang),
+              session.lastActivityAt != null
+                  ? dateFormat.format(session.lastActivityAt!)
+                  : L10n.get('Unknown', lang),
+            ),
+            MapEntry(
+              L10n.get('IP Address', lang),
+              session.ipAddress ?? L10n.get('Unknown IP', lang),
+            ),
+          ],
+          trailing: revokeButton(session, isRevokingThis),
+        );
+      }).toList(),
       columns: [
         DataColumn(label: Text(L10n.get('User', lang))),
         DataColumn(label: Text(L10n.get('Client App', lang))),
@@ -354,7 +406,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                     ),
                   ),
                   Text(
-                    session.userId.length > 8 ? session.userId.substring(0, 8) : session.userId,
+                    session.userId.length > 8
+                        ? session.userId.substring(0, 8)
+                        : session.userId,
                     style: TextStyle(
                       fontSize: 11,
                       color: isDark
@@ -366,7 +420,10 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
               ),
             ),
             DataCell(
-              StatusBadge.info(session.clientName ?? L10n.get('Unknown', lang), small: true),
+              StatusBadge.info(
+                session.clientName ?? L10n.get('Unknown', lang),
+                small: true,
+              ),
             ),
             DataCell(
               Column(
@@ -437,28 +494,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                   ? StatusBadge.success(L10n.get('Active', lang), small: true)
                   : StatusBadge.error(L10n.get('Expired', lang), small: true),
             ),
-            DataCell(
-              session.isActive
-                  ? OutlinedButton(
-                      onPressed: isRevokingThis ? null : () => _revokeSession(session.id),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.error,
-                        side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
-                      ),
-                      child: isRevokingThis
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(L10n.get('Revoke', lang)),
-                    )
-                  : const SizedBox.shrink(),
-            ),
+            DataCell(revokeButton(session, isRevokingThis)),
           ],
         );
       }).toList(),

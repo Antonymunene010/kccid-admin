@@ -75,8 +75,99 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     final dateFormat = DateFormat('MMM d, yyyy');
     final params = ref.watch(userListParamsProvider);
 
+    Widget actionsMenu(User user) {
+      return PopupMenuButton<String>(
+        icon: const Icon(Icons.more_vert, size: 20),
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'view',
+            child: Row(
+              children: [
+                const Icon(Icons.visibility, size: 18),
+                const SizedBox(width: 8),
+                Text(L10n.get('View Details', lang)),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'edit',
+            child: Row(
+              children: [
+                const Icon(Icons.edit, size: 18),
+                const SizedBox(width: 8),
+                Text(L10n.get('Edit', lang)),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'sessions',
+            child: Row(
+              children: [
+                const Icon(Icons.devices, size: 18),
+                const SizedBox(width: 8),
+                Text(L10n.get('Sessions', lang)),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: 'password',
+            child: Row(
+              children: [
+                const Icon(Icons.lock_reset, size: 18),
+                const SizedBox(width: 8),
+                Text(L10n.get('Set Password', lang)),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(),
+          PopupMenuItem(
+            value: user.status == 'suspended' ? 'activate' : 'suspend',
+            child: Row(
+              children: [
+                Icon(
+                  user.status == 'suspended'
+                      ? Icons.check_circle
+                      : Icons.block,
+                  size: 18,
+                  color: user.status == 'suspended'
+                      ? AppTheme.success
+                      : AppTheme.error,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  L10n.get(
+                      user.status == 'suspended' ? 'Activate' : 'Suspend',
+                      lang),
+                  style: TextStyle(
+                    color: user.status == 'suspended'
+                        ? AppTheme.success
+                        : AppTheme.error,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        onSelected: (value) {
+          if (value == 'view') {
+            widget.onUserSelected?.call(user.id);
+          } else if (value == 'edit') {
+            _showEditProfileDialog(context, user, lang);
+          } else if (value == 'password') {
+            _showSetPasswordDialog(context, user, lang);
+          } else if (value == 'sessions') {
+            widget.onUserSelected?.call(user.id);
+          } else if (value == 'suspend') {
+            _suspendUser(context, user, lang);
+          } else if (value == 'activate') {
+            _activateUser(context, user, lang);
+          }
+        },
+      );
+    }
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: context.pagePadding,
       child: DataTableCard(
         title: L10n.get('Users', lang),
         subtitle: '${response.total} ${L10n.get('total users', lang)}',
@@ -87,6 +178,45 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           ref.read(userListParamsProvider.notifier).state =
               params.copyWith(page: page);
         },
+        mobileRows: response.data
+            .map(
+              (user) => MobileTableRow(
+                title: user.displayName,
+                subtitle: user.email,
+                leading: CircleAvatar(
+                  radius: 18,
+                  backgroundColor:
+                      AppTheme.primaryBlue.withValues(alpha: 0.1),
+                  child: Text(
+                    user.displayName[0].toUpperCase(),
+                    style: const TextStyle(
+                      color: AppTheme.primaryBlue,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+                badges: [
+                  UserStatusBadge(status: user.status, lang: lang),
+                  _build2faBadge(user.mfaEnabled, lang),
+                ],
+                fields: [
+                  MapEntry(
+                    L10n.get('Last Login', lang),
+                    user.lastLoginAt != null
+                        ? dateFormat.format(user.lastLoginAt!)
+                        : L10n.get('Never', lang),
+                  ),
+                  MapEntry(
+                    L10n.get('Created', lang),
+                    dateFormat.format(user.createdAt),
+                  ),
+                ],
+                trailing: actionsMenu(user),
+                onTap: () => widget.onUserSelected?.call(user.id),
+              ),
+            )
+            .toList(),
         columns: [
           DataColumn(label: Text(L10n.get('User', lang))),
           DataColumn(label: Text(L10n.get('Status', lang))),
@@ -106,7 +236,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                     children: [
                       CircleAvatar(
                         radius: 16,
-                        backgroundColor: AppTheme.primaryBlue.withValues(alpha: 0.1),
+                        backgroundColor:
+                            AppTheme.primaryBlue.withValues(alpha: 0.1),
                         child: Text(
                           user.displayName[0].toUpperCase(),
                           style: const TextStyle(
@@ -170,96 +301,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                   ),
                 ),
               ),
-              DataCell(
-                PopupMenuButton<String>(
-                  icon: const Icon(Icons.more_vert, size: 20),
-                  itemBuilder: (context) => [
-                    PopupMenuItem(
-                      value: 'view',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.visibility, size: 18),
-                          const SizedBox(width: 8),
-                          Text(L10n.get('View Details', lang)),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'edit',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.edit, size: 18),
-                          const SizedBox(width: 8),
-                          Text(L10n.get('Edit', lang)),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'sessions',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.devices, size: 18),
-                          const SizedBox(width: 8),
-                          Text(L10n.get('Sessions', lang)),
-                        ],
-                      ),
-                    ),
-                    PopupMenuItem(
-                      value: 'password',
-                      child: Row(
-                        children: [
-                          const Icon(Icons.lock_reset, size: 18),
-                          const SizedBox(width: 8),
-                          Text(L10n.get('Set Password', lang)),
-                        ],
-                      ),
-                    ),
-                    const PopupMenuDivider(),
-                    PopupMenuItem(
-                      value: user.status == 'suspended' ? 'activate' : 'suspend',
-                      child: Row(
-                        children: [
-                          Icon(
-                            user.status == 'suspended'
-                                ? Icons.check_circle
-                                : Icons.block,
-                            size: 18,
-                            color: user.status == 'suspended'
-                                ? AppTheme.success
-                                : AppTheme.error,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            L10n.get(
-                                user.status == 'suspended' ? 'Activate' : 'Suspend',
-                                lang),
-                            style: TextStyle(
-                              color: user.status == 'suspended'
-                                  ? AppTheme.success
-                                  : AppTheme.error,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  onSelected: (value) {
-                    if (value == 'view') {
-                      widget.onUserSelected?.call(user.id);
-                    } else if (value == 'edit') {
-                      _showEditProfileDialog(context, user, lang);
-                    } else if (value == 'password') {
-                      _showSetPasswordDialog(context, user, lang);
-                    } else if (value == 'sessions') {
-                      widget.onUserSelected?.call(user.id);
-                    } else if (value == 'suspend') {
-                      _suspendUser(context, user, lang);
-                    } else if (value == 'activate') {
-                      _activateUser(context, user, lang);
-                    }
-                  },
-                ),
-              ),
+              DataCell(actionsMenu(user)),
             ],
           );
         }).toList(),

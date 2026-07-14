@@ -42,7 +42,7 @@ class SecurityScreen extends ConsumerWidget {
     final lang = settingsState.settings['default_language'] as String? ?? 'en';
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: context.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -116,45 +116,32 @@ class SecurityScreen extends ConsumerWidget {
     final alertsAsync = ref.watch(securityAlertListProvider);
     final params = ref.watch(securityAlertParamsProvider);
 
+    final filter = SegmentedButton<bool?>(
+      segments: [
+        ButtonSegment(value: null, label: Text(L10n.get('All', lang))),
+        ButtonSegment(value: false, label: Text(L10n.get('Active', lang))),
+        ButtonSegment(value: true, label: Text(L10n.get('Resolved', lang))),
+      ],
+      selected: {params.resolved},
+      onSelectionChanged: (value) {
+        ref.read(securityAlertParamsProvider.notifier).state =
+            params.copyWith(resolved: value.first, page: 1);
+      },
+    );
+
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.all(context.isMobile ? 14 : 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  L10n.get('Security Alerts', lang),
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color:
-                        isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
-                  ),
-                ),
-                Row(
-                  children: [
-                    SegmentedButton<bool?>(
-                      segments: [
-                        ButtonSegment(value: null, label: Text(L10n.get('All', lang))),
-                        ButtonSegment(value: false, label: Text(L10n.get('Active', lang))),
-                        ButtonSegment(value: true, label: Text(L10n.get('Resolved', lang))),
-                      ],
-                      selected: {params.resolved},
-                      onSelectionChanged: (value) {
-                        ref.read(securityAlertParamsProvider.notifier).state =
-                            params.copyWith(resolved: value.first, page: 1);
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton(
-                      onPressed: () =>
-                          ref.invalidate(securityAlertListProvider),
-                      icon: const Icon(Icons.refresh, size: 20),
-                    ),
-                  ],
+            ResponsiveSectionHeader(
+              title: L10n.get('Security Alerts', lang),
+              actions: [
+                filter,
+                IconButton(
+                  onPressed: () => ref.invalidate(securityAlertListProvider),
+                  icon: const Icon(Icons.refresh, size: 20),
                 ),
               ],
             ),
@@ -237,104 +224,87 @@ class SecurityScreen extends ConsumerWidget {
           color: _getSeverityColor(alert.severity).withValues(alpha: 0.3),
         ),
       ),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: _getSeverityColor(alert.severity).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              _getAlertIcon(alert.type),
-              size: 20,
-              color: _getSeverityColor(alert.severity),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color:
+                      _getSeverityColor(alert.severity).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(
+                  _getAlertIcon(alert.type),
+                  size: 20,
+                  color: _getSeverityColor(alert.severity),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(
-                        alert.title,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: isDark
-                              ? AppTheme.darkTextPrimary
-                              : AppTheme.textPrimary,
-                        ),
+                    Text(
+                      alert.title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: isDark
+                            ? AppTheme.darkTextPrimary
+                            : AppTheme.textPrimary,
                       ),
                     ),
-                    SeverityBadge(severity: alert.severity.name, lang: lang),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        SeverityBadge(
+                          severity: alert.severity.name,
+                          lang: lang,
+                        ),
+                        if (alert.resolved)
+                          StatusBadge.success(
+                            L10n.get('Resolved', lang),
+                            small: true,
+                          ),
+                      ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  alert.description,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: isDark
-                        ? AppTheme.darkTextSecondary
-                        : AppTheme.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 8),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            alert.description,
+            style: TextStyle(
+              fontSize: 13,
+              color: isDark
+                  ? AppTheme.darkTextSecondary
+                  : AppTheme.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          MetaWrap(
+            children: [
+              if (alert.userEmail != null)
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (alert.userEmail != null) ...[
-                      Icon(
-                        Icons.person,
-                        size: 14,
-                        color: isDark
-                            ? AppTheme.darkTextMuted
-                            : AppTheme.textMuted,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        alert.userEmail!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark
-                              ? AppTheme.darkTextMuted
-                              : AppTheme.textMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                    ],
-                    if (alert.ipAddress != null) ...[
-                      Icon(
-                        Icons.language,
-                        size: 14,
-                        color: isDark
-                            ? AppTheme.darkTextMuted
-                            : AppTheme.textMuted,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        alert.ipAddress!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: isDark
-                              ? AppTheme.darkTextMuted
-                              : AppTheme.textMuted,
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                    ],
                     Icon(
-                      Icons.access_time,
+                      Icons.person,
                       size: 14,
-                      color:
-                          isDark ? AppTheme.darkTextMuted : AppTheme.textMuted,
+                      color: isDark
+                          ? AppTheme.darkTextMuted
+                          : AppTheme.textMuted,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      dateFormat.format(alert.createdAt),
+                      alert.userEmail!,
                       style: TextStyle(
                         fontSize: 12,
                         color: isDark
@@ -344,17 +314,62 @@ class SecurityScreen extends ConsumerWidget {
                     ),
                   ],
                 ),
-              ],
-            ),
+              if (alert.ipAddress != null)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.language,
+                      size: 14,
+                      color: isDark
+                          ? AppTheme.darkTextMuted
+                          : AppTheme.textMuted,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      alert.ipAddress!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: isDark
+                            ? AppTheme.darkTextMuted
+                            : AppTheme.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.access_time,
+                    size: 14,
+                    color:
+                        isDark ? AppTheme.darkTextMuted : AppTheme.textMuted,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    dateFormat.format(alert.createdAt),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? AppTheme.darkTextMuted
+                          : AppTheme.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
-          const SizedBox(width: 16),
-          if (!alert.resolved)
-            OutlinedButton(
-              onPressed: () => _resolveAlert(context, alert, ref, lang),
-              child: Text(L10n.get('Resolve', lang)),
-            )
-          else
-            StatusBadge.success(L10n.get('Resolved', lang), small: true),
+          if (!alert.resolved) ...[
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton(
+                onPressed: () => _resolveAlert(context, alert, ref, lang),
+                child: Text(L10n.get('Resolve', lang)),
+              ),
+            ),
+          ],
         ],
       ),
     );

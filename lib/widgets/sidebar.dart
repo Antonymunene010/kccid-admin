@@ -23,6 +23,8 @@ class Sidebar extends StatelessWidget {
   final VoidCallback onToggleCollapse;
   final List<String>? itemTitles;
   final String lang;
+  final bool showCollapseControl;
+  final bool fillWidth;
 
   const Sidebar({
     super.key,
@@ -32,6 +34,8 @@ class Sidebar extends StatelessWidget {
     required this.onToggleCollapse,
     this.itemTitles,
     required this.lang,
+    this.showCollapseControl = true,
+    this.fillWidth = false,
   });
 
   static const List<SidebarItem> items = [
@@ -90,6 +94,32 @@ class Sidebar extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = isCollapsed ? 72.0 : 260.0;
 
+    final content = Column(
+      children: [
+        _buildHeader(isDark),
+        const SizedBox(height: 8),
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              return _buildNavItem(context, index, isDark);
+            },
+          ),
+        ),
+        if (showCollapseControl) _buildCollapseButton(isDark),
+      ],
+    );
+
+    if (fillWidth) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.darkSurface : AppTheme.lightSurface,
+        ),
+        child: content,
+      );
+    }
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       width: width,
@@ -101,22 +131,7 @@ class Sidebar extends StatelessWidget {
           ),
         ),
       ),
-      child: Column(
-        children: [
-          _buildHeader(isDark),
-          const SizedBox(height: 8),
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                return _buildNavItem(context, index, isDark);
-              },
-            ),
-          ),
-          _buildCollapseButton(isDark),
-        ],
-      ),
+      child: content,
     );
   }
 
@@ -176,6 +191,8 @@ class Sidebar extends StatelessWidget {
                           ? AppTheme.darkTextSecondary
                           : AppTheme.textSecondary,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
@@ -214,8 +231,9 @@ class Sidebar extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
-              mainAxisAlignment:
-                  isCollapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+              mainAxisAlignment: isCollapsed
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
               children: [
                 Icon(
                   isSelected ? (item.activeIcon ?? item.icon) : item.icon,
@@ -241,6 +259,8 @@ class Sidebar extends StatelessWidget {
                                 ? AppTheme.darkTextPrimary
                                 : AppTheme.textPrimary,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],
@@ -271,8 +291,9 @@ class Sidebar extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 10),
             child: Row(
-              mainAxisAlignment:
-                  isCollapsed ? MainAxisAlignment.center : MainAxisAlignment.start,
+              mainAxisAlignment: isCollapsed
+                  ? MainAxisAlignment.center
+                  : MainAxisAlignment.start,
               children: [
                 if (!isCollapsed) const SizedBox(width: 16),
                 Icon(
@@ -286,13 +307,16 @@ class Sidebar extends StatelessWidget {
                 ),
                 if (!isCollapsed) ...[
                   const SizedBox(width: 12),
-                  Text(
-                    L10n.get('Collapse', lang),
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: isDark
-                          ? AppTheme.darkTextSecondary
-                          : AppTheme.textSecondary,
+                  Flexible(
+                    child: Text(
+                      L10n.get('Collapse', lang),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.textSecondary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                 ],

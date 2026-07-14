@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/providers/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import '../services/api_client.dart';
 import '../config/l10n.dart';
 
@@ -141,7 +142,7 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: context.pagePadding,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -254,7 +255,10 @@ class SettingsScreen extends ConsumerWidget {
             ),
             if (settings['ip_allowlist_enabled'] == true)
               Padding(
-                padding: const EdgeInsets.only(left: 52, bottom: 16),
+                padding: EdgeInsets.only(
+                  left: context.isMobile ? 0 : 52,
+                  bottom: 16,
+                ),
                 child: TextField(
                   controller: TextEditingController(text: settings['ip_allowlist_ips'] as String? ?? ''),
                   decoration: InputDecoration(

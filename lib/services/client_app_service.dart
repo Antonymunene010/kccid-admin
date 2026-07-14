@@ -85,6 +85,6 @@ class ClientAppService {
       '/kccid/v1/admin/clients/$id/metrics',
       queryParams: {'days': days.toString()},
     );
-    return response as Map<String, dynamic>;
+    return response;
   }
 }

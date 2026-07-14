@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../theme/breakpoints.dart';
 import '../services/auth_service.dart';
 import '../config/l10n.dart';
 
@@ -11,6 +12,8 @@ class TopBar extends StatelessWidget {
   final ThemeMode themeMode;
   final String lang;
   final Widget? trailing;
+  final VoidCallback? onMenuPressed;
+  final bool compact;
 
   const TopBar({
     super.key,
@@ -21,46 +24,73 @@ class TopBar extends StatelessWidget {
     required this.themeMode,
     required this.lang,
     this.trailing,
+    this.onMenuPressed,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final horizontalPad = context.isMobile ? 12.0 : 24.0;
+    final showSearch = !compact && !context.isMobile;
+    final showTrailing = trailing != null && !context.isMobile;
 
-    return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: BoxDecoration(
-        color: isDark ? AppTheme.darkSurface : AppTheme.lightSurface,
-        border: Border(
-          bottom: BorderSide(
-            color: isDark ? AppTheme.darkBorder : AppTheme.border,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-              color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+    return SafeArea(
+      bottom: false,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 56),
+        padding: EdgeInsets.symmetric(horizontal: horizontalPad, vertical: 8),
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.darkSurface : AppTheme.lightSurface,
+          border: Border(
+            bottom: BorderSide(
+              color: isDark ? AppTheme.darkBorder : AppTheme.border,
             ),
           ),
-          const Spacer(),
-          if (trailing != null) ...[
-            trailing!,
-            const SizedBox(width: 16),
+        ),
+        child: Row(
+          children: [
+            if (onMenuPressed != null) ...[
+              IconButton(
+                onPressed: onMenuPressed,
+                tooltip: L10n.get('Menu', lang),
+                icon: Icon(
+                  Icons.menu,
+                  color: isDark
+                      ? AppTheme.darkTextPrimary
+                      : AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
+            Expanded(
+              child: Text(
+                title,
+                style: TextStyle(
+                  fontSize: context.titleFontSize,
+                  fontWeight: FontWeight.w600,
+                  color:
+                      isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (showTrailing) ...[
+              Flexible(child: trailing!),
+              const SizedBox(width: 8),
+            ],
+            if (showSearch) ...[
+              _buildSearchButton(isDark),
+              const SizedBox(width: 4),
+            ],
+            _buildNotificationButton(isDark),
+            const SizedBox(width: 4),
+            _buildThemeToggle(isDark),
+            const SizedBox(width: 8),
+            _buildUserMenu(context, isDark, lang),
           ],
-          _buildSearchButton(isDark),
-          const SizedBox(width: 8),
-          _buildNotificationButton(isDark),
-          const SizedBox(width: 8),
-          _buildThemeToggle(isDark),
-          const SizedBox(width: 16),
-          _buildUserMenu(context, isDark, lang),
-        ],
+        ),
       ),
     );
   }
@@ -119,19 +149,34 @@ class TopBar extends StatelessWidget {
             ),
           )
           .toList(),
-      child: Icon(
-        _themeIconForMode(themeMode),
-        color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Icon(
+          _themeIconForMode(themeMode),
+          color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+        ),
       ),
     );
   }
 
   Widget _buildUserMenu(BuildContext context, bool isDark, String lang) {
+    final showDetails = !compact && !context.isMobile;
+    final name = user?.name.isNotEmpty == true ? user!.name : 'Admin';
+    final email = user?.email ?? '';
+    final initial = user?.name.isNotEmpty == true
+        ? user!.name[0].toUpperCase()
+        : (user?.email.isNotEmpty == true
+            ? user!.email[0].toUpperCase()
+            : 'A');
+
     return PopupMenuButton<String>(
       offset: const Offset(0, 48),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: showDetails ? 12 : 6,
+          vertical: 6,
+        ),
         decoration: BoxDecoration(
           color: isDark
               ? AppTheme.darkCard.withValues(alpha: 0.5)
@@ -148,9 +193,7 @@ class TopBar extends StatelessWidget {
               radius: 14,
               backgroundColor: AppTheme.primaryBlue,
               child: Text(
-                user?.name.isNotEmpty == true
-                    ? user!.name[0].toUpperCase()
-                    : user?.email[0].toUpperCase() ?? 'A',
+                initial,
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
@@ -158,42 +201,82 @@ class TopBar extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 8),
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  user?.name.isNotEmpty == true ? user!.name : 'Admin',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color:
-                        isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
-                  ),
+            if (showDetails) ...[
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        color: isDark
+                            ? AppTheme.darkTextPrimary
+                            : AppTheme.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      email,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isDark
+                            ? AppTheme.darkTextSecondary
+                            : AppTheme.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
                 ),
-                Text(
-                  user?.email ?? '',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: isDark
-                        ? AppTheme.darkTextSecondary
-                        : AppTheme.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.keyboard_arrow_down,
-              size: 18,
-              color:
-                  isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-            ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                Icons.keyboard_arrow_down,
+                size: 18,
+                color: isDark
+                    ? AppTheme.darkTextSecondary
+                    : AppTheme.textSecondary,
+              ),
+            ],
           ],
         ),
       ),
       itemBuilder: (context) => [
+        if (!showDetails)
+          PopupMenuItem(
+            enabled: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: isDark
+                        ? AppTheme.darkTextPrimary
+                        : AppTheme.textPrimary,
+                  ),
+                ),
+                if (email.isNotEmpty)
+                  Text(
+                    email,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: isDark
+                          ? AppTheme.darkTextSecondary
+                          : AppTheme.textSecondary,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (!showDetails) const PopupMenuDivider(),
         PopupMenuItem(
           value: 'profile',
           child: Row(
@@ -201,8 +284,9 @@ class TopBar extends StatelessWidget {
               Icon(
                 Icons.person_outline,
                 size: 18,
-                color:
-                    isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                color: isDark
+                    ? AppTheme.darkTextSecondary
+                    : AppTheme.textSecondary,
               ),
               const SizedBox(width: 12),
               Text(L10n.get('Profile', lang)),
@@ -216,8 +300,9 @@ class TopBar extends StatelessWidget {
               Icon(
                 Icons.settings_outlined,
                 size: 18,
-                color:
-                    isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                color: isDark
+                    ? AppTheme.darkTextSecondary
+                    : AppTheme.textSecondary,
               ),
               const SizedBox(width: 12),
               Text(L10n.get('Settings', lang)),
@@ -255,7 +340,7 @@ class TopBar extends StatelessWidget {
 class _NotificationMenu extends StatefulWidget {
   final bool isDark;
   final String lang;
-  
+
   const _NotificationMenu({required this.isDark, required this.lang});
 
   @override
@@ -267,7 +352,8 @@ class _NotificationMenuState extends State<_NotificationMenu> {
     {
       'id': '1',
       'title': 'High Failure Rate Detected',
-      'subtitle': 'Multiple login failures detected for kccid_admin from unknown IP.'
+      'subtitle':
+          'Multiple login failures detected for kccid_admin from unknown IP.'
     },
     {
       'id': '2',
@@ -280,16 +366,15 @@ class _NotificationMenuState extends State<_NotificationMenu> {
     setState(() {
       _notifications.removeWhere((n) => n['id'] == id);
     });
-    // Normally you would pop the menu after a state change but PopupMenuButton rebuilds internally.
-    // However, to keep it simple, we let the user manually click X and it disappears.
-    // Oh wait, PopupMenuButton closes when ANY item is tapped!
-    // If they click X, it closes. Next time they open it, it's gone. That's perfectly fine for a mock.
   }
 
   @override
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       offset: const Offset(0, 48),
+      constraints: BoxConstraints(
+        maxWidth: context.dialogWidth(preferred: 320),
+      ),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       tooltip: L10n.get('Notifications', widget.lang),
       onSelected: _dismissNotification,
@@ -298,7 +383,9 @@ class _NotificationMenuState extends State<_NotificationMenu> {
         children: [
           Icon(
             Icons.notifications_outlined,
-            color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+            color: widget.isDark
+                ? AppTheme.darkTextSecondary
+                : AppTheme.textSecondary,
           ),
           if (_notifications.isNotEmpty)
             Positioned(
@@ -323,7 +410,9 @@ class _NotificationMenuState extends State<_NotificationMenu> {
               child: Text(
                 L10n.get('No new notifications', widget.lang),
                 style: TextStyle(
-                  color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                  color: widget.isDark
+                      ? AppTheme.darkTextSecondary
+                      : AppTheme.textSecondary,
                 ),
               ),
             ),
@@ -337,7 +426,9 @@ class _NotificationMenuState extends State<_NotificationMenu> {
               L10n.get('Recent Notifications', widget.lang),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
-                color: widget.isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                color: widget.isDark
+                    ? AppTheme.darkTextPrimary
+                    : AppTheme.textPrimary,
               ),
             ),
           ),
@@ -361,7 +452,9 @@ class _NotificationMenuState extends State<_NotificationMenu> {
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
                             fontSize: 13,
-                            color: widget.isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                            color: widget.isDark
+                                ? AppTheme.darkTextPrimary
+                                : AppTheme.textPrimary,
                             height: 1.2,
                           ),
                         ),
@@ -370,7 +463,9 @@ class _NotificationMenuState extends State<_NotificationMenu> {
                           L10n.get(notify['subtitle']!, widget.lang),
                           style: TextStyle(
                             fontSize: 12,
-                            color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                            color: widget.isDark
+                                ? AppTheme.darkTextSecondary
+                                : AppTheme.textSecondary,
                             height: 1.2,
                           ),
                         ),
@@ -381,7 +476,9 @@ class _NotificationMenuState extends State<_NotificationMenu> {
                   Icon(
                     Icons.close,
                     size: 16,
-                    color: widget.isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                    color: widget.isDark
+                        ? AppTheme.darkTextSecondary
+                        : AppTheme.textSecondary,
                   ),
                 ],
               ),

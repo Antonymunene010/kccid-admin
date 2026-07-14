@@ -7,3 +7,5 @@ export 'data_table_card.dart';
 export 'chart_card.dart';
 export 'search_filter_bar.dart';
 export 'activity_list.dart';
+export '../theme/breakpoints.dart';
+export '../theme/responsive.dart';

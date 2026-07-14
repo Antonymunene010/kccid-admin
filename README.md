@@ -33,7 +33,7 @@ lib/
 - **State Management**: Riverpod
 - **HTTP Client**: http package
 - **Charts**: fl_chart
-- **Data Tables**: data_table_2
+- **Data Tables**: Flutter Material `DataTable` (with mobile card list fallback)
 - **Secure Storage**: flutter_secure_storage
 - **Date Formatting**: intl
 

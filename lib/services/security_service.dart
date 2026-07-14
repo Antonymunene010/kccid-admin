@@ -57,7 +57,7 @@ class SecurityService {
   Future<Map<String, dynamic>> getSecurityMetrics() async {
     final response =
         await _apiClient.get('/kccid/v1/admin/security/metrics');
-    return response as Map<String, dynamic>;
+    return response;
   }
 
   Future<List<Map<String, dynamic>>> getSuspiciousIps({int limit = 20}) async {

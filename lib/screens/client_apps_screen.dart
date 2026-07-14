@@ -95,7 +95,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
     }
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: context.pagePadding,
       child: Column(
         children: [
           LayoutBuilder(
@@ -600,7 +600,8 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  value: _environment,
+                  key: ValueKey('environment-$_environment'),
+                  initialValue: _environment,
                   decoration: InputDecoration(
                     labelText: L10n.get('Environment', widget.lang),
                   ),
@@ -675,6 +676,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
           onPressed: _isLoading ? null : () async {
             if (_formKey.currentState!.validate()) {
               setState(() => _isLoading = true);
+              final messenger = ScaffoldMessenger.of(context);
               try {
                 final response = await ClientAppService().createClientApp({
                   'name': _nameController.text,
@@ -686,6 +688,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 
                 final clientData = response['client'] as Map<String, dynamic>;
                 
+                if (!mounted) return;
                 setState(() {
                   _generatedClientId = clientData['client_id'] as String;
                   _generatedClientSecret = response['raw_secret'] as String;
@@ -696,12 +699,11 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 // Refresh the list
                 ref.invalidate(clientAppListProvider);
               } catch (e) {
+                if (!mounted) return;
                 setState(() => _isLoading = false);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Failed to create client: $e')),
-                  );
-                }
+                messenger.showSnackBar(
+                  SnackBar(content: Text('Failed to create client: $e')),
+                );
               }
             }
           },
