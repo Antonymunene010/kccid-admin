@@ -9,3 +9,4 @@ export 'search_filter_bar.dart';
 export 'activity_list.dart';
 export '../theme/breakpoints.dart';
 export '../theme/responsive.dart';
+export 'desktop_experience_banner.dart';

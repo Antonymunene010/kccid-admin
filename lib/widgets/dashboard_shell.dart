@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'sidebar.dart';
 import 'top_bar.dart';
+import 'desktop_experience_banner.dart';
 import '../services/auth_service.dart';
 import '../theme/breakpoints.dart';
 import '../theme/app_theme.dart';
@@ -75,6 +76,7 @@ class _DashboardShellState extends State<DashboardShell> {
         ),
         body: Column(
           children: [
+            const DesktopExperienceBanner(),
             TopBar(
               title: widget.title,
               user: widget.user,
@@ -93,34 +95,41 @@ class _DashboardShellState extends State<DashboardShell> {
     }
 
     return Scaffold(
-      body: Row(
+      body: Column(
         children: [
-          Sidebar(
-            selectedIndex: widget.selectedIndex,
-            onItemSelected: widget.onNavigate,
-            itemTitles: widget.navigationLabels,
-            isCollapsed: _isSidebarCollapsed,
-            lang: widget.lang,
-            onToggleCollapse: () {
-              setState(() {
-                _isSidebarCollapsed = !_isSidebarCollapsed;
-              });
-            },
-          ),
+          const DesktopExperienceBanner(),
           Expanded(
-            child: Column(
+            child: Row(
               children: [
-                TopBar(
-                  title: widget.title,
-                  user: widget.user,
-                  onSignOut: widget.onSignOut,
-                  onThemeModeChanged: widget.onThemeModeChanged,
-                  themeMode: widget.themeMode,
+                Sidebar(
+                  selectedIndex: widget.selectedIndex,
+                  onItemSelected: widget.onNavigate,
+                  itemTitles: widget.navigationLabels,
+                  isCollapsed: _isSidebarCollapsed,
                   lang: widget.lang,
-                  trailing: widget.trailing,
-                  compact: context.isTablet,
+                  onToggleCollapse: () {
+                    setState(() {
+                      _isSidebarCollapsed = !_isSidebarCollapsed;
+                    });
+                  },
                 ),
-                Expanded(child: widget.child),
+                Expanded(
+                  child: Column(
+                    children: [
+                      TopBar(
+                        title: widget.title,
+                        user: widget.user,
+                        onSignOut: widget.onSignOut,
+                        onThemeModeChanged: widget.onThemeModeChanged,
+                        themeMode: widget.themeMode,
+                        lang: widget.lang,
+                        trailing: widget.trailing,
+                        compact: context.isTablet,
+                      ),
+                      Expanded(child: widget.child),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
