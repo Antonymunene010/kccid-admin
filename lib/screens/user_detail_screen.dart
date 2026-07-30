@@ -161,7 +161,8 @@ class UserDetailScreen extends ConsumerWidget {
 
   Widget _buildProfileCard(BuildContext context, WidgetRef ref, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tzNotifier = ref.watch(timezoneProvider.notifier);
+    ref.watch(timezoneProvider);
+    final tzNotifier = ref.read(timezoneProvider.notifier);
 
     return Card(
       child: Padding(
@@ -981,7 +982,7 @@ class UserDetailScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                '${L10n.get('Added', lang)} ${ref.watch(timezoneProvider.notifier).format(identity.createdAt, pattern: 'MMM d, yyyy')}',
+                                '${L10n.get('Added', lang)} ${ref.read(timezoneProvider.notifier).format(identity.createdAt, pattern: 'MMM d, yyyy')}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -1119,7 +1120,7 @@ class UserDetailScreen extends ConsumerWidget {
                 ),
                 if (session.lastActivityAt != null)
                   Text(
-                    '${L10n.get('Last active', lang)}: ${ref.watch(timezoneProvider.notifier).format(session.lastActivityAt, pattern: 'MMM d, HH:mm')}',
+                    '${L10n.get('Last active', lang)}: ${ref.read(timezoneProvider.notifier).format(session.lastActivityAt, pattern: 'MMM d, HH:mm')}',
                     style: TextStyle(
                       fontSize: 11,
                       color:

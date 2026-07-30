@@ -759,7 +759,8 @@ class _ClientDetailDialog extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tzNotifier = ref.watch(timezoneProvider.notifier);
+    ref.watch(timezoneProvider);
+    final tzNotifier = ref.read(timezoneProvider.notifier);
 
     return AlertDialog(
       title: Row(

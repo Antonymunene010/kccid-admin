@@ -298,7 +298,8 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   Widget _buildSessionsTable(BuildContext context, SessionsData data, String lang) {
     final sessions = data.sessions;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tzNotifier = ref.watch(timezoneProvider.notifier);
+    ref.watch(timezoneProvider);
+    final tzNotifier = ref.read(timezoneProvider.notifier);
 
     if (sessions.isEmpty) {
       return DataTableCard(

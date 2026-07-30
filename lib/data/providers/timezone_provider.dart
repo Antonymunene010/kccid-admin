@@ -5,12 +5,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 enum DashboardTimezone {
   utc('UTC', 'UTC (Coordinated Universal Time)', 0),
   local('Local', 'Local System Timezone', null),
-  eat('EAT', 'UTC+3 (Nairobi / EAT)', 3),
-  cet('CET', 'UTC+1 (London / Paris / CET)', 1),
-  gst('GST', 'UTC+4 (Dubai / GST)', 4),
-  sgt('SGT', 'UTC+8 (Singapore / SGT)', 8),
-  est('EST', 'UTC-5 (New York / EST)', -5),
-  pst('PST', 'UTC-8 (San Francisco / PST)', -8);
+  cst('CST', 'China Standard Time (UTC+8)', 8),
+  myt('MYT', 'Malaysia Time (UTC+8)', 8),
+  sgt('SGT', 'Singapore Time (UTC+8)', 8),
+  uk('UK', 'United Kingdom / London (UTC+0)', 0),
+  eat('EAT', 'East Africa Time (UTC+3)', 3),
+  est('EST', 'US Eastern Time (UTC-5)', -5),
+  pst('PST', 'US Pacific Time (UTC-8)', -8);
 
   final String code;
   final String label;

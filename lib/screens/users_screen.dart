@@ -71,7 +71,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
 
   Widget _buildUsersTable(BuildContext context, PaginatedResponse<User> response, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tzNotifier = ref.watch(timezoneProvider.notifier);
+    ref.watch(timezoneProvider);
+    final tzNotifier = ref.read(timezoneProvider.notifier);
     final params = ref.watch(userListParamsProvider);
 
     Widget actionsMenu(User user) {

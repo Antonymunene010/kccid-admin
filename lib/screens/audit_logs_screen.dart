@@ -97,7 +97,8 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
   Widget _buildLogsTable(
       BuildContext context, PaginatedResponse<AuditLog> response, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tzNotifier = ref.watch(timezoneProvider.notifier);
+    ref.watch(timezoneProvider);
+    final tzNotifier = ref.read(timezoneProvider.notifier);
     final params = ref.watch(auditLogParamsProvider);
 
     return SingleChildScrollView(
@@ -364,7 +365,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
 
   void _showLogDetail(BuildContext context, AuditLog log, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final tzNotifier = ref.watch(timezoneProvider.notifier);
+    final tzNotifier = ref.read(timezoneProvider.notifier);
 
     showDialog(
       context: context,
