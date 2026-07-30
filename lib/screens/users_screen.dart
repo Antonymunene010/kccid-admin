@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
@@ -72,7 +71,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
 
   Widget _buildUsersTable(BuildContext context, PaginatedResponse<User> response, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, yyyy');
+    final tzNotifier = ref.watch(timezoneProvider.notifier);
     final params = ref.watch(userListParamsProvider);
 
     Widget actionsMenu(User user) {
@@ -203,13 +202,11 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                 fields: [
                   MapEntry(
                     L10n.get('Last Login', lang),
-                    user.lastLoginAt != null
-                        ? dateFormat.format(user.lastLoginAt!)
-                        : L10n.get('Never', lang),
+                    tzNotifier.format(user.lastLoginAt),
                   ),
                   MapEntry(
                     L10n.get('Created', lang),
-                    dateFormat.format(user.createdAt),
+                    tzNotifier.format(user.createdAt),
                   ),
                 ],
                 trailing: actionsMenu(user),
@@ -281,9 +278,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               DataCell(_build2faBadge(user.mfaEnabled, lang)),
               DataCell(
                 Text(
-                  user.lastLoginAt != null
-                      ? dateFormat.format(user.lastLoginAt!)
-                      : L10n.get('Never', lang),
+                  tzNotifier.format(user.lastLoginAt),
                   style: TextStyle(
                     color: isDark
                         ? AppTheme.darkTextSecondary
@@ -293,7 +288,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ),
               DataCell(
                 Text(
-                  dateFormat.format(user.createdAt),
+                  tzNotifier.format(user.createdAt),
                   style: TextStyle(
                     color: isDark
                         ? AppTheme.darkTextSecondary

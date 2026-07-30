@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../data/providers/providers.dart';
@@ -51,11 +50,11 @@ class UserDetailScreen extends ConsumerWidget {
                       flex: 2,
                       child: Column(
                         children: [
-                          _buildProfileCard(context, user, lang),
+                          _buildProfileCard(context, ref, user, lang),
                           const SizedBox(height: 24),
                           _buildConnectedAppsCard(context, user, lang),
                           const SizedBox(height: 24),
-                          _buildIdentitiesCard(context, user, lang),
+                          _buildIdentitiesCard(context, ref, user, lang),
                           const SizedBox(height: 24),
                           _buildSessionsCard(context, ref, lang),
                         ],
@@ -77,13 +76,13 @@ class UserDetailScreen extends ConsumerWidget {
 
               return Column(
                 children: [
-                  _buildProfileCard(context, user, lang),
+                  _buildProfileCard(context, ref, user, lang),
                   const SizedBox(height: 24),
                   _buildConnectedAppsCard(context, user, lang),
                   const SizedBox(height: 24),
                   _buildActionsCard(context, ref, user, lang),
                   const SizedBox(height: 24),
-                  _buildIdentitiesCard(context, user, lang),
+                  _buildIdentitiesCard(context, ref, user, lang),
                   const SizedBox(height: 24),
                   _buildSessionsCard(context, ref, lang),
                   const SizedBox(height: 24),
@@ -160,9 +159,9 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildProfileCard(BuildContext context, User user, String lang) {
+  Widget _buildProfileCard(BuildContext context, WidgetRef ref, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, yyyy HH:mm');
+    final tzNotifier = ref.watch(timezoneProvider.notifier);
 
     return Card(
       child: Padding(
@@ -193,14 +192,12 @@ class UserDetailScreen extends ConsumerWidget {
             ),
             _buildInfoRow(
               L10n.get('Last Login', lang),
-              user.lastLoginAt != null
-                  ? dateFormat.format(user.lastLoginAt!)
-                  : L10n.get('Never', lang),
+              tzNotifier.format(user.lastLoginAt),
               isDark,
               lang,
             ),
-            _buildInfoRow(L10n.get('Created', lang), dateFormat.format(user.createdAt), isDark, lang),
-            _buildInfoRow(L10n.get('Updated', lang), dateFormat.format(user.updatedAt), isDark, lang),
+            _buildInfoRow(L10n.get('Created', lang), tzNotifier.format(user.createdAt), isDark, lang),
+            _buildInfoRow(L10n.get('Updated', lang), tzNotifier.format(user.updatedAt), isDark, lang),
             if (user.roles.isNotEmpty)
               _buildInfoRow(L10n.get('Roles', lang), user.roles.join(', '), isDark, lang),
           ],
@@ -922,9 +919,8 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIdentitiesCard(BuildContext context, User user, String lang) {
+  Widget _buildIdentitiesCard(BuildContext context, WidgetRef ref, User user, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, yyyy');
 
     return Card(
       child: Padding(
@@ -985,7 +981,7 @@ class UserDetailScreen extends ConsumerWidget {
                                 ),
                               ),
                               Text(
-                                '${L10n.get('Added', lang)} ${dateFormat.format(identity.createdAt)}',
+                                '${L10n.get('Added', lang)} ${ref.watch(timezoneProvider.notifier).format(identity.createdAt, pattern: 'MMM d, yyyy')}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: isDark
@@ -1079,7 +1075,6 @@ class UserDetailScreen extends ConsumerWidget {
 
   Widget _buildSessionItem(BuildContext context, WidgetRef ref, UserSession session, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, HH:mm');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -1124,7 +1119,7 @@ class UserDetailScreen extends ConsumerWidget {
                 ),
                 if (session.lastActivityAt != null)
                   Text(
-                    '${L10n.get('Last active', lang)}: ${dateFormat.format(session.lastActivityAt!)}',
+                    '${L10n.get('Last active', lang)}: ${ref.watch(timezoneProvider.notifier).format(session.lastActivityAt, pattern: 'MMM d, HH:mm')}',
                     style: TextStyle(
                       fontSize: 11,
                       color:

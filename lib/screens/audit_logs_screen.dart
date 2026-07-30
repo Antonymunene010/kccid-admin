@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
@@ -98,7 +97,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
   Widget _buildLogsTable(
       BuildContext context, PaginatedResponse<AuditLog> response, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, yyyy HH:mm:ss');
+    final tzNotifier = ref.watch(timezoneProvider.notifier);
     final params = ref.watch(auditLogParamsProvider);
 
     return SingleChildScrollView(
@@ -117,7 +116,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
             .map(
               (log) => MobileTableRow(
                 title: log.actionLabel,
-                subtitle: dateFormat.format(log.createdAt),
+                subtitle: tzNotifier.format(log.createdAt, pattern: 'MMM d, yyyy HH:mm:ss'),
                 leading: Icon(
                   _getActionIcon(log.action),
                   size: 20,
@@ -168,7 +167,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
             cells: [
               DataCell(
                 Text(
-                  dateFormat.format(log.createdAt),
+                  tzNotifier.format(log.createdAt, pattern: 'MMM d, yyyy HH:mm:ss'),
                   style: TextStyle(
                     fontSize: 13,
                     color: isDark
@@ -365,7 +364,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
 
   void _showLogDetail(BuildContext context, AuditLog log, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, yyyy HH:mm:ss');
+    final tzNotifier = ref.watch(timezoneProvider.notifier);
 
     showDialog(
       context: context,
@@ -389,7 +388,7 @@ class _AuditLogsScreenState extends ConsumerState<AuditLogsScreen> {
               children: [
                 _buildDetailRow(L10n.get('ID', lang), log.id, isDark),
                 _buildDetailRow(
-                    L10n.get('Timestamp', lang), dateFormat.format(log.createdAt), isDark),
+                    L10n.get('Timestamp', lang), tzNotifier.format(log.createdAt, pattern: 'MMM d, yyyy HH:mm:ss'), isDark),
                 _buildDetailRow(L10n.get('Actor', lang), log.actorDisplay, isDark),
                 if (log.actorId != null)
                   _buildDetailRow(L10n.get('Actor ID', lang), log.actorId!, isDark),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../data/providers/providers.dart';
 import '../theme/app_theme.dart';
 import '../theme/breakpoints.dart';
 import '../services/auth_service.dart';
@@ -86,6 +88,8 @@ class TopBar extends StatelessWidget {
             ],
             _buildNotificationButton(isDark),
             const SizedBox(width: 4),
+            _buildTimezoneToggle(isDark),
+            const SizedBox(width: 4),
             _buildThemeToggle(isDark),
             const SizedBox(width: 8),
             _buildUserMenu(context, isDark, lang),
@@ -156,6 +160,77 @@ class TopBar extends StatelessWidget {
           color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
         ),
       ),
+    );
+  }
+
+  Widget _buildTimezoneToggle(bool isDark) {
+    return Consumer(
+      builder: (context, ref, _) {
+        final currentTz = ref.watch(timezoneProvider);
+        return PopupMenuButton<DashboardTimezone>(
+          tooltip: 'Select Display Timezone',
+          offset: const Offset(0, 40),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          onSelected: (tz) => ref.read(timezoneProvider.notifier).setTimezone(tz),
+          itemBuilder: (context) => DashboardTimezone.values
+              .map(
+                (tz) => PopupMenuItem<DashboardTimezone>(
+                  value: tz,
+                  child: Row(
+                    children: [
+                      if (currentTz == tz)
+                        const Icon(Icons.check, size: 18, color: AppTheme.primaryBlue)
+                      else
+                        const SizedBox(width: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        tz.label,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: currentTz == tz ? FontWeight.w600 : FontWeight.normal,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+              .toList(),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            decoration: BoxDecoration(
+              color: isDark ? AppTheme.darkCard.withValues(alpha: 0.5) : AppTheme.lightBackground,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: isDark ? AppTheme.darkBorder : AppTheme.border,
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.public,
+                  size: 15,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  currentTz.code,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_drop_down,
+                  size: 16,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
+import '../data/providers/providers.dart';
 import '../data/models/models.dart';
 import '../services/api_client.dart';
 import '../config/l10n.dart';
@@ -298,7 +298,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
   Widget _buildSessionsTable(BuildContext context, SessionsData data, String lang) {
     final sessions = data.sessions;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, HH:mm');
+    final tzNotifier = ref.watch(timezoneProvider.notifier);
 
     if (sessions.isEmpty) {
       return DataTableCard(
@@ -366,9 +366,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             ),
             MapEntry(
               L10n.get('Last Activity', lang),
-              session.lastActivityAt != null
-                  ? dateFormat.format(session.lastActivityAt!)
-                  : L10n.get('Unknown', lang),
+              tzNotifier.format(session.lastActivityAt, pattern: 'MMM d, HH:mm'),
             ),
             MapEntry(
               L10n.get('IP Address', lang),
@@ -478,9 +476,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
             ),
             DataCell(
               Text(
-                session.lastActivityAt != null
-                    ? dateFormat.format(session.lastActivityAt!)
-                    : L10n.get('Unknown', lang),
+                tzNotifier.format(session.lastActivityAt, pattern: 'MMM d, HH:mm'),
                 style: TextStyle(
                   fontSize: 13,
                   color: isDark

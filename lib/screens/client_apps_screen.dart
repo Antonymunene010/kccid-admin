@@ -750,16 +750,16 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
   }
 }
 
-class _ClientDetailDialog extends StatelessWidget {
+class _ClientDetailDialog extends ConsumerWidget {
   final ClientApp client;
   final String lang;
 
   const _ClientDetailDialog({required this.client, required this.lang});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final dateFormat = DateFormat('MMM d, yyyy HH:mm');
+    final tzNotifier = ref.watch(timezoneProvider.notifier);
 
     return AlertDialog(
       title: Row(
@@ -800,12 +800,12 @@ class _ClientDetailDialog extends StatelessWidget {
               if (client.description != null)
                 _buildMetricDetailRow(L10n.get('Description', lang), client.description!, isDark),
               _buildMetricDetailRow(
-                  L10n.get('Created', lang), dateFormat.format(client.createdAt), isDark),
+                  L10n.get('Created', lang), tzNotifier.format(client.createdAt), isDark),
               _buildMetricDetailRow(
-                  L10n.get('Updated', lang), dateFormat.format(client.updatedAt), isDark),
+                  L10n.get('Updated', lang), tzNotifier.format(client.updatedAt), isDark),
               if (client.lastUsedAt != null)
                 _buildMetricDetailRow(
-                    L10n.get('Last Active', lang), dateFormat.format(client.lastUsedAt!), isDark),
+                    L10n.get('Last Active', lang), tzNotifier.format(client.lastUsedAt), isDark),
               const SizedBox(height: 16),
               Text(
                 L10n.get('Redirect URIs', lang),
