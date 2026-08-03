@@ -547,6 +547,105 @@ class UserDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _showAssignRoleDialog(
+    BuildContext context,
+    WidgetRef ref,
+    User user,
+    String lang,
+  ) async {
+    String selectedRole = user.roles.isNotEmpty ? user.roles.first : 'user';
+    String selectedClient = 'kccid_admin';
+
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(L10n.get('Assign User Role', lang)),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L10n.get('Select role and target application for this user.', lang),
+                  style: const TextStyle(fontSize: 13),
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  value: selectedRole,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Role', lang),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                    DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
+                    DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
+                    DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Admin')),
+                    DropdownMenuItem(value: 'user', child: Text('User')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setDialogState(() => selectedRole = val);
+                    }
+                  },
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  value: selectedClient,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Target Client', lang),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'kccid_admin', child: Text('KCC ID Admin')),
+                    DropdownMenuItem(value: 'bigk_admin', child: Text('BigK Admin')),
+                    DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin App')),
+                    DropdownMenuItem(value: 'bigk_wallet', child: Text('BigK Wallet App')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) {
+                      setDialogState(() => selectedClient = val);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(L10n.get('Cancel', lang)),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop({
+                'role': selectedRole,
+                'client_id': selectedClient,
+              }),
+              child: Text(L10n.get('Save Role', lang)),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (result == null || !context.mounted) return;
+
+    await _runAction(
+      context,
+      ref,
+      lang,
+      () => ref.read(userServiceProvider).updateUserRole(
+            user.id,
+            result['role']!,
+            clientId: result['client_id'],
+          ),
+      refreshUser: true,
+      refreshUserList: true,
+      successMessage: L10n.get('User role updated successfully.', lang),
+    );
+  }
+
   Future<void> _showSetPasswordDialog(
     BuildContext context,
     WidgetRef ref,
@@ -779,6 +878,13 @@ class UserDetailScreen extends ConsumerWidget {
               Icons.edit,
               AppTheme.primaryBlue,
               () => _showEditProfileDialog(context, ref, user, lang),
+            ),
+            _buildActionButton(
+              context,
+              L10n.get('Assign Admin / Change Role', lang),
+              Icons.admin_panel_settings,
+              AppTheme.primaryBlue,
+              () => _showAssignRoleDialog(context, ref, user, lang),
             ),
             _buildActionButton(
               context,

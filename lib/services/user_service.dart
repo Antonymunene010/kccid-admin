@@ -102,7 +102,18 @@ class UserService {
       },
     );
     return response['message'] as String? ??
-        'Password updated successfully. Existing sessions have been signed out.';
+        'Password updated successfully.';
+  }
+
+  Future<String> updateUserRole(String id, String role, {String? clientId}) async {
+    final response = await _apiClient.post(
+      '/kccid/v1/admin/users/$id/role',
+      body: {
+        'role': role,
+        if (clientId != null) 'client_id': clientId,
+      },
+    );
+    return response['message'] as String? ?? 'User role updated successfully.';
   }
 
   Future<List<UserSession>> getUserSessions(String userId) async {
