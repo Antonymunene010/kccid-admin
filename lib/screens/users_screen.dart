@@ -119,6 +119,16 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ],
             ),
           ),
+          PopupMenuItem(
+            value: 'role',
+            child: Row(
+              children: [
+                const Icon(Icons.admin_panel_settings, size: 18, color: AppTheme.primaryBlue),
+                const SizedBox(width: 8),
+                Text(L10n.get('Assign Role', lang)),
+              ],
+            ),
+          ),
           const PopupMenuDivider(),
           PopupMenuItem(
             value: user.status == 'suspended' ? 'activate' : 'suspend',
@@ -155,6 +165,8 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
             _showEditProfileDialog(context, user, lang);
           } else if (value == 'password') {
             _showSetPasswordDialog(context, user, lang);
+          } else if (value == 'role') {
+            _showAssignRoleDialog(context, user, lang);
           } else if (value == 'sessions') {
             widget.onUserSelected?.call(user.id);
           } else if (value == 'suspend') {
@@ -781,5 +793,91 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
           );
       }
     }
+  }
+
+  Future<void> _showAssignRoleDialog(
+    BuildContext context,
+    User user,
+    String lang,
+  ) async {
+    String selectedRole = 'admin';
+    bool isSaving = false;
+
+    await showDialog(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(L10n.get('Assign User Role', lang)),
+          content: SizedBox(
+            width: 360,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${L10n.get("User", lang)}: ${user.displayName} (${user.email ?? user.id})'),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  value: selectedRole,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Role', lang),
+                    prefixIcon: const Icon(Icons.admin_panel_settings),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                    DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
+                    DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
+                    DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Admin')),
+                    DropdownMenuItem(value: 'user', child: Text('Standard User')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) setDialogState(() => selectedRole = val);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(L10n.get('Cancel', lang)),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      setDialogState(() => isSaving = true);
+                      try {
+                        await ref.read(userServiceProvider).updateUserRole(user.id, selectedRole);
+                        ref.invalidate(userListProvider);
+                        if (context.mounted) {
+                          Navigator.of(dialogContext).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(L10n.get('User role updated successfully.', lang)),
+                              backgroundColor: AppTheme.success,
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('${L10n.get('Failed to update role', lang)}: $e'),
+                              backgroundColor: AppTheme.error,
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text(L10n.get('Save Role', lang)),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
