@@ -99116,7 +99116,7 @@ var $async$B9=A.O(function(c,d){if(c===1)return A.K(d,r)
 for(;;)switch(s){case 0:n=A
 m=J
 s=3
-return A.G(p.a.jc("/kccid/v1/auth/change-password",A.aj(["current_password",a,"new_password",b],t.N,t.z)),$async$B9)
+return A.G(p.a.jc("/kccid/v1/admin/change-password",A.aj(["current_password",a,"new_password",b],t.N,t.z)),$async$B9)
 case 3:o=n.aP(m.aM(d,"message"))
 q=o==null?"Password updated successfully.":o
 s=1

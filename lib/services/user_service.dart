@@ -95,7 +95,7 @@ class UserService {
 
   Future<String> changePassword(String oldPassword, String newPassword) async {
     final response = await _apiClient.post(
-      '/kccid/v1/auth/change-password',
+      '/kccid/v1/admin/change-password',
       body: {
         'current_password': oldPassword,
         'new_password': newPassword,
