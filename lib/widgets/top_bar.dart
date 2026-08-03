@@ -4,6 +4,7 @@ import '../data/providers/providers.dart';
 import '../theme/app_theme.dart';
 import '../theme/breakpoints.dart';
 import '../services/auth_service.dart';
+import '../services/user_service.dart';
 import '../config/l10n.dart';
 
 class TopBar extends StatelessWidget {
@@ -234,6 +235,77 @@ class TopBar extends StatelessWidget {
     );
   }
 
+  void _showChangePasswordDialog(BuildContext context) {
+    final passwordController = TextEditingController();
+    bool isSaving = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Change Admin Password'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Reset password for ${user?.email ?? user?.name ?? "Admin"}.'),
+              const SizedBox(height: 16),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  labelText: 'New Password',
+                  prefixIcon: Icon(Icons.lock_reset),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: isSaving
+                  ? null
+                  : () async {
+                      final pwd = passwordController.text.trim();
+                      if (pwd.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Password must be at least 8 characters'), backgroundColor: AppTheme.error),
+                        );
+                        return;
+                      }
+                      setDialogState(() => isSaving = true);
+                      try {
+                        final service = UserService();
+                        final userId = user?.id ?? '1';
+                        await service.setPassword(userId, pwd);
+                        if (context.mounted) {
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Password updated successfully'), backgroundColor: Colors.green),
+                          );
+                        }
+                      } catch (e) {
+                        setDialogState(() => isSaving = false);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Failed to update password: $e'), backgroundColor: AppTheme.error),
+                          );
+                        }
+                      }
+                    },
+              child: isSaving
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Update Password'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildUserMenu(BuildContext context, bool isDark, String lang) {
     final showDetails = !compact && !context.isMobile;
     final name = user?.name.isNotEmpty == true ? user!.name : 'Admin';
@@ -369,18 +441,18 @@ class TopBar extends StatelessWidget {
           ),
         ),
         PopupMenuItem(
-          value: 'settings',
+          value: 'change_password',
           child: Row(
             children: [
               Icon(
-                Icons.settings_outlined,
+                Icons.lock_reset,
                 size: 18,
                 color: isDark
                     ? AppTheme.darkTextSecondary
                     : AppTheme.textSecondary,
               ),
               const SizedBox(width: 12),
-              Text(L10n.get('Settings', lang)),
+              Text('Change Password'),
             ],
           ),
         ),
@@ -406,6 +478,8 @@ class TopBar extends StatelessWidget {
       onSelected: (value) {
         if (value == 'signout') {
           onSignOut();
+        } else if (value == 'profile' || value == 'change_password') {
+          _showChangePasswordDialog(context);
         }
       },
     );
