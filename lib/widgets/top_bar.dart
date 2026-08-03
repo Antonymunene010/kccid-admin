@@ -237,12 +237,14 @@ class TopBar extends StatelessWidget {
 
   void _showChangePasswordDialog(BuildContext context) {
     final passwordController = TextEditingController();
+    bool isPasswordVisible = false;
     bool isSaving = false;
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           title: const Text('Change Admin Password'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -252,10 +254,15 @@ class TopBar extends StatelessWidget {
               const SizedBox(height: 16),
               TextField(
                 controller: passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
+                obscureText: !isPasswordVisible,
+                decoration: InputDecoration(
                   labelText: 'New Password',
-                  prefixIcon: Icon(Icons.lock_reset),
+                  prefixIcon: const Icon(Icons.lock_reset),
+                  suffixIcon: IconButton(
+                    icon: Icon(isPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isPasswordVisible = !isPasswordVisible),
+                    tooltip: isPasswordVisible ? 'Hide password' : 'Show password',
+                  ),
                 ),
               ),
             ],
@@ -302,6 +309,80 @@ class TopBar extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showProfileDialog(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Row(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: AppTheme.primaryBlue,
+              child: Text(
+                (user?.name.isNotEmpty == true ? user!.name[0] : 'A').toUpperCase(),
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(user?.name ?? 'Admin User', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                Text(user?.email ?? '', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              ],
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Divider(),
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.badge_outlined),
+              title: const Text('Role', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              subtitle: Text(user?.roles.isNotEmpty == true ? user!.roles.join(', ') : 'Super Admin', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.email_outlined),
+              title: const Text('Email', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              subtitle: Text(user?.email ?? 'N/A', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.security),
+              title: const Text('Status', style: TextStyle(fontSize: 12, color: Colors.grey)),
+              subtitle: const Text('Active & Verified', style: TextStyle(fontSize: 14, color: Colors.green, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton.icon(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _showChangePasswordDialog(context);
+            },
+            icon: const Icon(Icons.lock_reset, size: 18),
+            label: const Text('Change Password'),
+          ),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.error),
+            onPressed: () {
+              Navigator.pop(ctx);
+              onSignOut();
+            },
+            icon: const Icon(Icons.logout, size: 18),
+            label: const Text('Sign Out'),
+          ),
+        ],
       ),
     );
   }
@@ -478,7 +559,9 @@ class TopBar extends StatelessWidget {
       onSelected: (value) {
         if (value == 'signout') {
           onSignOut();
-        } else if (value == 'profile' || value == 'change_password') {
+        } else if (value == 'profile') {
+          _showProfileDialog(context);
+        } else if (value == 'change_password') {
           _showChangePasswordDialog(context);
         }
       },
