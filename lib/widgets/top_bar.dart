@@ -236,8 +236,10 @@ class TopBar extends StatelessWidget {
   }
 
   void _showChangePasswordDialog(BuildContext context) {
-    final passwordController = TextEditingController();
-    bool isPasswordVisible = false;
+    final oldPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    bool isOldPasswordVisible = false;
+    bool isNewPasswordVisible = false;
     bool isSaving = false;
 
     showDialog(
@@ -253,15 +255,29 @@ class TopBar extends StatelessWidget {
               Text('Reset password for ${user?.email ?? user?.name ?? "Admin"}.'),
               const SizedBox(height: 16),
               TextField(
-                controller: passwordController,
-                obscureText: !isPasswordVisible,
+                controller: oldPasswordController,
+                obscureText: !isOldPasswordVisible,
+                decoration: InputDecoration(
+                  labelText: 'Current (Old) Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(isOldPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isOldPasswordVisible = !isOldPasswordVisible),
+                    tooltip: isOldPasswordVisible ? 'Hide password' : 'Show password',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: newPasswordController,
+                obscureText: !isNewPasswordVisible,
                 decoration: InputDecoration(
                   labelText: 'New Password',
                   prefixIcon: const Icon(Icons.lock_reset),
                   suffixIcon: IconButton(
-                    icon: Icon(isPasswordVisible ? Icons.visibility_off : Icons.visibility),
-                    onPressed: () => setDialogState(() => isPasswordVisible = !isPasswordVisible),
-                    tooltip: isPasswordVisible ? 'Hide password' : 'Show password',
+                    icon: Icon(isNewPasswordVisible ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setDialogState(() => isNewPasswordVisible = !isNewPasswordVisible),
+                    tooltip: isNewPasswordVisible ? 'Hide password' : 'Show password',
                   ),
                 ),
               ),
@@ -276,18 +292,24 @@ class TopBar extends StatelessWidget {
               onPressed: isSaving
                   ? null
                   : () async {
-                      final pwd = passwordController.text.trim();
-                      if (pwd.length < 8) {
+                      final oldPwd = oldPasswordController.text.trim();
+                      final newPwd = newPasswordController.text.trim();
+                      if (oldPwd.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Password must be at least 8 characters'), backgroundColor: AppTheme.error),
+                          const SnackBar(content: Text('Please enter your current password'), backgroundColor: AppTheme.error),
+                        );
+                        return;
+                      }
+                      if (newPwd.length < 8) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('New password must be at least 8 characters'), backgroundColor: AppTheme.error),
                         );
                         return;
                       }
                       setDialogState(() => isSaving = true);
                       try {
                         final service = UserService();
-                        final userId = user?.id ?? '1';
-                        await service.setPassword(userId, pwd);
+                        await service.changePassword(oldPwd, newPwd);
                         if (context.mounted) {
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(

@@ -93,6 +93,17 @@ class UserService {
     return response['message'] as String? ?? 'User activated successfully.';
   }
 
+  Future<String> changePassword(String oldPassword, String newPassword) async {
+    final response = await _apiClient.post(
+      '/kccid/v1/auth/change-password',
+      body: {
+        'current_password': oldPassword,
+        'new_password': newPassword,
+      },
+    );
+    return response['message'] as String? ?? 'Password updated successfully.';
+  }
+
   Future<String> setPassword(String id, String password) async {
     final response = await _apiClient.post(
       '/kccid/v1/admin/users/$id/reset-password',
