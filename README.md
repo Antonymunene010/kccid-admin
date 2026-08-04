@@ -48,8 +48,8 @@ lib/
 
 1. Clone the repository:
 ```bash
-git clone <repository-url>
-cd kccid/dashboard
+git clone https://github.com/Antonymunene010/kccid-admin.git
+cd kccid-admin
 ```
 
 2. Install dependencies:
