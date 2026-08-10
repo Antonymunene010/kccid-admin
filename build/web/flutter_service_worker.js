@@ -33,7 +33,7 @@ const RESOURCES = {"canvaskit/skwasm.wasm": "7e5f3afdd3b0747a1fd4517cea239898",
 "icons/Icon-maskable-192.png": "e04cff86b2f11d2908c0dc01232b1d30",
 "icons/Icon-512.png": "a568376ce11b1d88f7514e6a876d8e87",
 "icons/Icon-maskable-512.png": "da9d056c88c78ffde6f9cd8fc39d9278",
-"flutter_bootstrap.js": "eaebc0b45e96ccf82f71d032f2cde885",
+"flutter_bootstrap.js": "a274ea96548895271b9c90cb310cba89",
 "manifest.json": "39389f02e16c6dfb5b5dbc274a9bbccd"};
 // The application shell files that are downloaded before a service worker can
 // start.
