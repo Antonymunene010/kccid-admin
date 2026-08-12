@@ -800,7 +800,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     User user,
     String lang,
   ) async {
-    String selectedRole = 'admin';
+    String selectedRole = 'platform_admin';
     bool isSaving = false;
 
     await showDialog(
@@ -823,11 +823,13 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                     prefixIcon: const Icon(Icons.admin_panel_settings),
                   ),
                   items: const [
-                    DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
-                    DropdownMenuItem(value: 'plenorhub_admin', child: Text('PlenorHub Admin')),
-                    DropdownMenuItem(value: 'merchant_admin', child: Text('Merchant Admin')),
-                    DropdownMenuItem(value: 'wallet_admin', child: Text('Wallet Admin')),
+                    DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                    DropdownMenuItem(value: 'platform_admin', child: Text('Platform Administrator')),
+                    DropdownMenuItem(value: 'identity_ops', child: Text('Identity Operations')),
+                    DropdownMenuItem(value: 'security_admin', child: Text('Security Administrator')),
+                    DropdownMenuItem(value: 'app_manager', child: Text('Application Manager')),
+                    DropdownMenuItem(value: 'auditor', child: Text('Auditor / Read-Only')),
+                    DropdownMenuItem(value: 'custom_role', child: Text('Custom Role')),
                     DropdownMenuItem(value: 'user', child: Text('Standard User')),
                   ],
                   onChanged: (val) {
