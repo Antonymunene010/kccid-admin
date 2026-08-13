@@ -86,6 +86,8 @@ class User {
 
   String get displayName => name ?? email ?? phone ?? 'Unknown';
 
+  String get role => roles.isNotEmpty ? roles.first : '';
+
   bool get hasMultipleApps => connectedApps.length > 1;
 
   List<String> get connectedAppNames =>

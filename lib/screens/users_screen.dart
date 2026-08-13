@@ -800,7 +800,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     User user,
     String lang,
   ) async {
-    String selectedRole = 'platform_admin';
+    String selectedRole = user.role.isNotEmpty ? user.role : 'platform_admin';
     bool isSaving = false;
 
     await showDialog(
