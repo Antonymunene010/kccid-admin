@@ -22,8 +22,9 @@ class AuthNotifier extends StateNotifier<AsyncValue<AdminUser?>> {
     try {
       await _authService.initialize();
       state = AsyncValue.data(_authService.currentUser);
-    } catch (e, st) {
-      state = AsyncValue.error(e, st);
+    } catch (_) {
+      // If token validation fails or network error occurs, show login screen cleanly
+      state = const AsyncValue.data(null);
     }
   }
 

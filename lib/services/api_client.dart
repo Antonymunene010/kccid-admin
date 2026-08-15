@@ -191,7 +191,7 @@ class ApiClient {
       }
       throw ApiException(
         statusCode: response.statusCode,
-        message: 'Empty response from server (status: ${response.statusCode})',
+        message: 'Server returned error status: ${response.statusCode}',
       );
     }
 
@@ -199,25 +199,18 @@ class ApiClient {
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
         body = decoded;
-      } else {
-        if (response.statusCode >= 200 && response.statusCode < 300) {
-          throw ApiException(
-            statusCode: response.statusCode,
-            message: 'Unexpected response format (not a JSON object)',
-          );
-        }
       }
-    } catch (e) {
-      if (e is ApiException) rethrow;
-      if (response.statusCode >= 200 && response.statusCode < 300) {
-        final preview = response.body.length > 100
-            ? response.body.substring(0, 100)
-            : response.body;
+    } catch (_) {
+      if (response.statusCode < 200 || response.statusCode >= 300) {
         throw ApiException(
           statusCode: response.statusCode,
-          message: 'Failed to parse JSON response: $preview',
+          message: 'Server error (status: ${response.statusCode})',
         );
       }
+      throw ApiException(
+        statusCode: response.statusCode,
+        message: 'Invalid response format from server',
+      );
     }
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
@@ -232,7 +225,7 @@ class ApiClient {
     String message = body['message'] as String? ??
         body['error_description'] as String? ??
         body['error'] as String? ??
-        '';
+        'Server returned error (status: ${response.statusCode})';
     final validationErrors = body['errors'];
     if (message.isEmpty && validationErrors is Map<String, dynamic>) {
       for (final value in validationErrors.values) {
