@@ -475,10 +475,10 @@ class _CreateClientDialog extends ConsumerStatefulWidget {
 
 class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
   final _formKey = GlobalKey<FormState>();
+  final _clientIdController = TextEditingController();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   final _redirectUriController = TextEditingController();
-  String _environment = 'development';
   final List<String> _selectedScopes = ['openid', 'profile', 'email'];
 
   bool _isCreated = false;
@@ -488,6 +488,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
 
   @override
   void dispose() {
+    _clientIdController.dispose();
     _nameController.dispose();
     _descriptionController.dispose();
     _redirectUriController.dispose();
@@ -537,20 +538,42 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
               const SizedBox(height: 16),
               _buildCodeSnippet(L10n.get('Client Secret', widget.lang), _generatedClientSecret, isDark),
               const SizedBox(height: 24),
-              Text(
-                L10n.get('Important Next Step', widget.lang),
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppTheme.success.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: AppTheme.success.withValues(alpha: 0.25)),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                L10n.get('Add this Client ID to your KCC_ID_AUDIENCES environment variable in the identity server configuration for it to be fully active and authorized.', widget.lang),
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
-                  height: 1.4,
+                child: Row(
+                  children: [
+                    const Icon(Icons.verified_user_outlined, color: AppTheme.success, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            L10n.get('Status: Active & Live', widget.lang),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.success,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            L10n.get('This client is immediately authorized and ready for OAuth authentication across KCC ID.', widget.lang),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                              height: 1.3,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -583,11 +606,19 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                     hintText: 'My Application',
                   ),
                   validator: (value) {
-                    if (value == null || value.isEmpty) {
+                    if (value == null || value.trim().isEmpty) {
                       return 'Please enter an app name';
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _clientIdController,
+                  decoration: InputDecoration(
+                    labelText: L10n.get('Client ID (optional)', widget.lang),
+                    hintText: 'e.g. senti (leave blank to auto-generate)',
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -599,38 +630,12 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                   maxLines: 2,
                 ),
                 const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  key: ValueKey('environment-$_environment'),
-                  initialValue: _environment,
-                  decoration: InputDecoration(
-                    labelText: L10n.get('Environment', widget.lang),
-                  ),
-                  items: [
-                    DropdownMenuItem(
-                        value: 'development', child: Text(L10n.get('Development', widget.lang))),
-                    DropdownMenuItem(value: 'staging', child: Text(L10n.get('Staging', widget.lang))),
-                    DropdownMenuItem(
-                        value: 'production', child: Text(L10n.get('Production', widget.lang))),
-                  ],
-                  onChanged: (value) {
-                    setState(() {
-                      _environment = value!;
-                    });
-                  },
-                ),
-                const SizedBox(height: 16),
                 TextFormField(
                   controller: _redirectUriController,
                   decoration: InputDecoration(
-                    labelText: L10n.get('Redirect URI', widget.lang),
+                    labelText: L10n.get('Redirect URI (optional)', widget.lang),
                     hintText: 'https://myapp.com/callback',
                   ),
-                  validator: (value) {
-                    if (value == null || value.isEmpty) {
-                      return 'Please enter a redirect URI';
-                    }
-                    return null;
-                  },
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -646,7 +651,7 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: ['openid', 'profile', 'email', 'phone', 'offline_access']
+                  children: ['openid', 'profile', 'email', 'phone']
                       .map((scope) => FilterChip(
                             label: Text(scope),
                             selected: _selectedScopes.contains(scope),
@@ -678,13 +683,20 @@ class _CreateClientDialogState extends ConsumerState<_CreateClientDialog> {
               setState(() => _isLoading = true);
               final messenger = ScaffoldMessenger.of(context);
               try {
-                final response = await ClientAppService().createClientApp({
-                  'name': _nameController.text,
-                  'description': _descriptionController.text,
-                  'redirect_uris': [_redirectUriController.text],
+                final payload = <String, dynamic>{
+                  'name': _nameController.text.trim(),
+                  'description': _descriptionController.text.trim(),
+                  'redirect_uris': _redirectUriController.text.trim().isNotEmpty
+                      ? [_redirectUriController.text.trim()]
+                      : [],
                   'scopes': _selectedScopes,
-                  'environment': _environment,
-                });
+                  'environment': 'production',
+                };
+                if (_clientIdController.text.trim().isNotEmpty) {
+                  payload['client_id'] = _clientIdController.text.trim().toLowerCase();
+                }
+
+                final response = await ClientAppService().createClientApp(payload);
                 
                 final clientData = response['client'] as Map<String, dynamic>;
                 
