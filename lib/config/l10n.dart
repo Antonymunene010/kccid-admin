@@ -4,6 +4,7 @@ class L10n {
       // Sidebar & General
       'Dashboard': 'Dashboard',
       'Users': 'Users',
+      'Admin Users': 'Admin Users',
       'Client Apps': 'Client Apps',
       'Authentication': 'Authentication',
       'Sessions': 'Sessions',
@@ -288,6 +289,7 @@ class L10n {
       // Sidebar & General
       'Dashboard': '仪表盘',
       'Users': '用户',
+      'Admin Users': '管理员用户',
       'Client Apps': '客户端应用',
       'Authentication': '认证',
       'Sessions': '会话',

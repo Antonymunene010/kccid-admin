@@ -132,6 +132,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
     return [
       L10n.get('Dashboard', lang),
       L10n.get('Users', lang),
+      L10n.get('Admin Users', lang),
       L10n.get('Client Apps', lang),
       L10n.get('Authentication', lang),
       L10n.get('Sessions', lang),
@@ -212,7 +213,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
       case 0:
         return DashboardScreen(
           onViewAllActivity: () {
-            setState(() => _selectedIndex = 6);
+            setState(() => _selectedIndex = 7);
           },
         );
       case 1:
@@ -224,21 +225,29 @@ class _AppShellState extends ConsumerState<_AppShell> {
           },
         );
       case 2:
-        return const ClientAppsScreen();
+        return AdminUsersScreen(
+          onUserSelected: (userId) {
+            setState(() {
+              _selectedUserId = userId;
+            });
+          },
+        );
       case 3:
-        return const AuthenticationScreen();
+        return const ClientAppsScreen();
       case 4:
-        return const SessionsScreen();
+        return const AuthenticationScreen();
       case 5:
-        return const SecurityScreen();
+        return const SessionsScreen();
       case 6:
-        return const AuditLogsScreen();
+        return const SecurityScreen();
       case 7:
+        return const AuditLogsScreen();
+      case 8:
         return const SettingsScreen();
       default:
         return DashboardScreen(
           onViewAllActivity: () {
-            setState(() => _selectedIndex = 6);
+            setState(() => _selectedIndex = 7);
           },
         );
     }

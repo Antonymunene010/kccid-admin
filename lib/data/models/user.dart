@@ -57,7 +57,7 @@ class User {
       roles: (json['roles'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
-          [],
+          (json['role'] != null ? [json['role'] as String] : (json['admin_role'] != null ? [json['admin_role'] as String] : [])),
       connectedApps: (json['connected_apps'] as List<dynamic>?)
               ?.map((e) => ConnectedApp.fromJson(e as Map<String, dynamic>))
               .toList() ??

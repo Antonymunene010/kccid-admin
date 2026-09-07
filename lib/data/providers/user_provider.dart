@@ -10,6 +10,7 @@ class UserListParams {
   final String? search;
   final String? status;
   final String? provider;
+  final bool? isAdmin;
 
   UserListParams({
     this.page = 1,
@@ -17,6 +18,7 @@ class UserListParams {
     this.search,
     this.status,
     this.provider,
+    this.isAdmin,
   });
 
   UserListParams copyWith({
@@ -25,6 +27,7 @@ class UserListParams {
     String? search,
     String? status,
     String? provider,
+    bool? isAdmin,
   }) {
     return UserListParams(
       page: page ?? this.page,
@@ -32,6 +35,7 @@ class UserListParams {
       search: search ?? this.search,
       status: status ?? this.status,
       provider: provider ?? this.provider,
+      isAdmin: isAdmin ?? this.isAdmin,
     );
   }
 
@@ -43,7 +47,8 @@ class UserListParams {
         other.perPage == perPage &&
         other.search == search &&
         other.status == status &&
-        other.provider == provider;
+        other.provider == provider &&
+        other.isAdmin == isAdmin;
   }
 
   @override
@@ -52,7 +57,8 @@ class UserListParams {
       perPage.hashCode ^
       search.hashCode ^
       status.hashCode ^
-      provider.hashCode;
+      provider.hashCode ^
+      (isAdmin?.hashCode ?? 0);
 }
 
 final userListParamsProvider = StateProvider<UserListParams>((ref) {
@@ -69,6 +75,25 @@ final userListProvider =
     search: params.search,
     status: params.status,
     provider: params.provider,
+    isAdmin: params.isAdmin,
+  );
+});
+
+final adminUserListParamsProvider = StateProvider<UserListParams>((ref) {
+  return UserListParams(isAdmin: true);
+});
+
+final adminUserListProvider =
+    FutureProvider.autoDispose<PaginatedResponse<User>>((ref) async {
+  final service = ref.watch(userServiceProvider);
+  final params = ref.watch(adminUserListParamsProvider);
+  return await service.getUsers(
+    page: params.page,
+    perPage: params.perPage,
+    search: params.search,
+    status: params.status,
+    provider: params.provider,
+    isAdmin: true,
   );
 });
 

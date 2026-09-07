@@ -52,6 +52,12 @@ class Sidebar extends StatelessWidget {
       route: '/users',
     ),
     SidebarItem(
+      title: 'Admin Users',
+      icon: Icons.admin_panel_settings_outlined,
+      activeIcon: Icons.admin_panel_settings,
+      route: '/admin-users',
+    ),
+    SidebarItem(
       title: 'Client Apps',
       icon: Icons.apps_outlined,
       activeIcon: Icons.apps,

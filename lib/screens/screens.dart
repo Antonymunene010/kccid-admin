@@ -1,6 +1,7 @@
 export 'login_screen.dart';
 export 'dashboard_screen.dart';
 export 'users_screen.dart';
+export 'admin_users_screen.dart';
 export 'user_detail_screen.dart';
 export 'client_apps_screen.dart';
 export 'audit_logs_screen.dart';

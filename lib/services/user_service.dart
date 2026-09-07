@@ -32,6 +32,7 @@ class UserService {
     String? search,
     String? status,
     String? provider,
+    bool? isAdmin,
   }) async {
     final queryParams = <String, String>{
       'page': page.toString(),
@@ -45,6 +46,9 @@ class UserService {
     }
     if (provider != null && provider.isNotEmpty) {
       queryParams['provider'] = provider;
+    }
+    if (isAdmin != null) {
+      queryParams['is_admin'] = isAdmin.toString();
     }
 
     final response = await _apiClient.get(
@@ -61,6 +65,15 @@ class UserService {
       perPage: response['per_page'] as int? ?? perPage,
       lastPage: response['total_pages'] as int? ?? 1,
     );
+  }
+
+  Future<User> createUser(Map<String, dynamic> data) async {
+    final response = await _apiClient.post(
+      '/kccid/v1/admin/users',
+      body: data,
+    );
+    final user = response['user'] as Map<String, dynamic>;
+    return User.fromJson(user);
   }
 
   Future<User> getUser(String id) async {
