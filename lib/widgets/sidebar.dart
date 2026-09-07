@@ -25,6 +25,7 @@ class Sidebar extends StatelessWidget {
   final String lang;
   final bool showCollapseControl;
   final bool fillWidth;
+  final bool canManageAdmins;
 
   const Sidebar({
     super.key,
@@ -36,6 +37,7 @@ class Sidebar extends StatelessWidget {
     required this.lang,
     this.showCollapseControl = true,
     this.fillWidth = false,
+    this.canManageAdmins = true,
   });
 
   static const List<SidebarItem> items = [
@@ -50,12 +52,6 @@ class Sidebar extends StatelessWidget {
       icon: Icons.people_outline,
       activeIcon: Icons.people,
       route: '/users',
-    ),
-    SidebarItem(
-      title: 'Admin Users',
-      icon: Icons.admin_panel_settings_outlined,
-      activeIcon: Icons.admin_panel_settings,
-      route: '/admin-users',
     ),
     SidebarItem(
       title: 'Client Apps',
@@ -88,6 +84,12 @@ class Sidebar extends StatelessWidget {
       route: '/audit-logs',
     ),
     SidebarItem(
+      title: 'Admin Users',
+      icon: Icons.manage_accounts_outlined,
+      activeIcon: Icons.manage_accounts,
+      route: '/admin-users',
+    ),
+    SidebarItem(
       title: 'Settings',
       icon: Icons.settings_outlined,
       activeIcon: Icons.settings,
@@ -95,10 +97,15 @@ class Sidebar extends StatelessWidget {
     ),
   ];
 
+  List<SidebarItem> get currentItems => canManageAdmins
+      ? items
+      : items.where((i) => i.route != '/admin-users').toList();
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final width = isCollapsed ? 72.0 : 260.0;
+    final displayItems = currentItems;
 
     final content = Column(
       children: [
@@ -107,9 +114,9 @@ class Sidebar extends StatelessWidget {
         Expanded(
           child: ListView.builder(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            itemCount: items.length,
+            itemCount: displayItems.length,
             itemBuilder: (context, index) {
-              return _buildNavItem(context, index, isDark);
+              return _buildNavItem(context, index, isDark, displayItems);
             },
           ),
         ),
@@ -209,8 +216,8 @@ class Sidebar extends StatelessWidget {
     );
   }
 
-  Widget _buildNavItem(BuildContext context, int index, bool isDark) {
-    final item = items[index];
+  Widget _buildNavItem(BuildContext context, int index, bool isDark, List<SidebarItem> displayItems) {
+    final item = displayItems[index];
     final isSelected = selectedIndex == index;
     final title = itemTitles != null && itemTitles!.length > index
         ? itemTitles![index]

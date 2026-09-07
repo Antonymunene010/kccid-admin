@@ -171,4 +171,14 @@ class UserService {
         .map((e) => AuditLog.fromJson(e as Map<String, dynamic>))
         .toList();
   }
+
+  Future<String> revokeAdminUser(String userId) async {
+    final response = await _apiClient.post('/kccid/v1/admin/users/$userId/revoke');
+    return response['message'] as String? ?? 'Admin access revoked successfully.';
+  }
+
+  Future<String> deleteAdminUser(String userId) async {
+    final response = await _apiClient.delete('/kccid/v1/admin/users/$userId');
+    return response['message'] as String? ?? 'Admin user deleted successfully.';
+  }
 }

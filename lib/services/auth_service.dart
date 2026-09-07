@@ -28,6 +28,12 @@ class AdminUser {
 
   bool get isSuperAdmin => roles.contains('super_admin');
   bool get isAdmin => roles.contains('admin') || isSuperAdmin;
+  bool get canManageAdmins => roles.any((r) => const [
+        'super_admin',
+        'platform_owner',
+        'platform_admin',
+        'security_admin',
+      ].contains(r));
 }
 
 class AuthService {

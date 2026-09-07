@@ -7,6 +7,7 @@ import 'widgets/widgets.dart';
 import 'screens/screens.dart';
 import 'data/providers/providers.dart';
 import 'services/api_client.dart';
+import 'services/auth_service.dart';
 import 'config/l10n.dart';
 
 void main() {
@@ -132,12 +133,12 @@ class _AppShellState extends ConsumerState<_AppShell> {
     return [
       L10n.get('Dashboard', lang),
       L10n.get('Users', lang),
-      L10n.get('Admin Users', lang),
       L10n.get('Client Apps', lang),
       L10n.get('Authentication', lang),
       L10n.get('Sessions', lang),
       L10n.get('Security', lang),
       L10n.get('Audit Logs', lang),
+      L10n.get('Admin Users', lang),
       L10n.get('Settings', lang),
     ];
   }
@@ -163,10 +164,6 @@ class _AppShellState extends ConsumerState<_AppShell> {
       return LoginScreen(
         onLoginSuccess: () {
           // authNotifierProvider already holds the new user — no setState needed.
-          setState(() {
-            _selectedIndex = 0;
-            _selectedUserId = null;
-          });
         },
       );
     }
@@ -193,11 +190,11 @@ class _AppShellState extends ConsumerState<_AppShell> {
       themeMode: widget.themeMode,
       onThemeModeChanged: widget.onThemeModeChanged,
       lang: languageCode,
-      child: _buildCurrentPage(),
+      child: _buildCurrentPage(currentUser),
     );
   }
 
-  Widget _buildCurrentPage() {
+  Widget _buildCurrentPage(AdminUser? currentUser) {
     if (_selectedUserId != null) {
       return UserDetailScreen(
         userId: _selectedUserId!,
@@ -213,7 +210,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
       case 0:
         return DashboardScreen(
           onViewAllActivity: () {
-            setState(() => _selectedIndex = 7);
+            setState(() => _selectedIndex = 6);
           },
         );
       case 1:
@@ -225,6 +222,19 @@ class _AppShellState extends ConsumerState<_AppShell> {
           },
         );
       case 2:
+        return const ClientAppsScreen();
+      case 3:
+        return const AuthenticationScreen();
+      case 4:
+        return const SessionsScreen();
+      case 5:
+        return const SecurityScreen();
+      case 6:
+        return const AuditLogsScreen();
+      case 7:
+        if (currentUser?.canManageAdmins != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return AdminUsersScreen(
           onUserSelected: (userId) {
             setState(() {
@@ -232,22 +242,12 @@ class _AppShellState extends ConsumerState<_AppShell> {
             });
           },
         );
-      case 3:
-        return const ClientAppsScreen();
-      case 4:
-        return const AuthenticationScreen();
-      case 5:
-        return const SessionsScreen();
-      case 6:
-        return const SecurityScreen();
-      case 7:
-        return const AuditLogsScreen();
       case 8:
         return const SettingsScreen();
       default:
         return DashboardScreen(
           onViewAllActivity: () {
-            setState(() => _selectedIndex = 7);
+            setState(() => _selectedIndex = 6);
           },
         );
     }

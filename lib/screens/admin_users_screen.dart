@@ -432,6 +432,96 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     );
   }
 
+  Future<void> _confirmRevokeAdmin(BuildContext context, User user, String lang) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Revoke Admin Access'),
+        content: Text('Are you sure you want to revoke admin access for ${user.displayName}? They will no longer be able to log in to the admin portal.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.orange),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Revoke Access'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      try {
+        await ref.read(userServiceProvider).revokeAdminUser(user.id);
+        ref.invalidate(adminUserListProvider);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Admin access revoked successfully.'),
+              backgroundColor: AppTheme.success,
+            ),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to revoke admin access: $e'),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  Future<void> _confirmDeleteAdmin(BuildContext context, User user, String lang) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Admin User'),
+        content: Text('Are you sure you want to delete ${user.displayName}? This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(L10n.get('Cancel', lang)),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.error),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && context.mounted) {
+      try {
+        await ref.read(userServiceProvider).deleteAdminUser(user.id);
+        ref.invalidate(adminUserListProvider);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Admin user deleted successfully.'),
+              backgroundColor: AppTheme.success,
+            ),
+          );
+        }
+      } catch (e) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Failed to delete admin user: $e'),
+              backgroundColor: AppTheme.error,
+            ),
+          );
+        }
+      }
+    }
+  }
+
   String _formatRoleLabel(String role) {
     switch (role) {
       case 'platform_owner':
@@ -543,13 +633,13 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ],
             ),
           ),
-          PopupMenuItem(
+          const PopupMenuItem(
             value: 'role',
-            child: const Row(
+            child: Row(
               children: [
                 Icon(Icons.security, size: 18, color: AppTheme.primaryBlue),
                 SizedBox(width: 8),
-                Text('Assign Admin Role'),
+                Text('Change Admin Role'),
               ],
             ),
           ),
@@ -573,6 +663,26 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ],
             ),
           ),
+          const PopupMenuItem(
+            value: 'revoke',
+            child: Row(
+              children: [
+                Icon(Icons.block, size: 18, color: Colors.orange),
+                SizedBox(width: 8),
+                Text('Revoke Access', style: TextStyle(color: Colors.orange)),
+              ],
+            ),
+          ),
+          const PopupMenuItem(
+            value: 'delete',
+            child: Row(
+              children: [
+                Icon(Icons.delete_outline, size: 18, color: AppTheme.error),
+                SizedBox(width: 8),
+                Text('Delete', style: TextStyle(color: AppTheme.error)),
+              ],
+            ),
+          ),
         ],
         onSelected: (value) {
           if (value == 'view') {
@@ -583,6 +693,10 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
             _showSetPasswordDialog(context, user, lang);
           } else if (value == 'edit') {
             _showEditProfileDialog(context, user, lang);
+          } else if (value == 'revoke') {
+            _confirmRevokeAdmin(context, user, lang);
+          } else if (value == 'delete') {
+            _confirmDeleteAdmin(context, user, lang);
           }
         },
       );
@@ -595,7 +709,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
         subtitle: '${response.total} platform administrators',
         trailing: FilledButton.icon(
           onPressed: () => _showAddAdminDialog(context, lang),
-          icon: const Icon(Icons.person_add_alt_1, size: 18),
+          icon: const Icon(Icons.add, size: 18),
           label: const Text('Add Admin'),
         ),
         onRefresh: () => ref.invalidate(adminUserListProvider),

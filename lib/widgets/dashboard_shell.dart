@@ -71,6 +71,7 @@ class _DashboardShellState extends State<DashboardShell> {
               onToggleCollapse: () {},
               showCollapseControl: false,
               fillWidth: true,
+              canManageAdmins: widget.user?.canManageAdmins ?? false,
             ),
           ),
         ),
@@ -107,6 +108,7 @@ class _DashboardShellState extends State<DashboardShell> {
                   itemTitles: widget.navigationLabels,
                   isCollapsed: _isSidebarCollapsed,
                   lang: widget.lang,
+                  canManageAdmins: widget.user?.canManageAdmins ?? false,
                   onToggleCollapse: () {
                     setState(() {
                       _isSidebarCollapsed = !_isSidebarCollapsed;
