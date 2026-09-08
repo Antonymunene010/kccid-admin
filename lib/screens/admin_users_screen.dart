@@ -51,7 +51,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                 child: const Icon(Icons.person_add_alt_1, color: AppTheme.primaryBlue, size: 20),
               ),
               const SizedBox(width: 12),
-              const Text('Add Admin User'),
+              const Text('+ Add Admin User'),
             ],
           ),
           content: SizedBox(
@@ -710,7 +710,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
         trailing: FilledButton.icon(
           onPressed: () => _showAddAdminDialog(context, lang),
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('Add Admin'),
+          label: const Text('+ Add Admin'),
         ),
         onRefresh: () => ref.invalidate(adminUserListProvider),
         currentPage: response.page,
@@ -724,6 +724,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               (user) => MobileTableRow(
                 title: user.displayName,
                 subtitle: user.email,
+                onTap: () => widget.onUserSelected?.call(user.id),
                 leading: CircleAvatar(
                   radius: 18,
                   backgroundColor: _getRoleColor(user.role).withValues(alpha: 0.15),
@@ -736,6 +737,42 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                     ),
                   ),
                 ),
+                badges: [
+                  StatusBadge(
+                    label: user.statusLabel,
+                    variant: user.status == 'active' ? BadgeVariant.success : BadgeVariant.error,
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: _getRoleColor(user.role).withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: _getRoleColor(user.role).withValues(alpha: 0.3)),
+                    ),
+                    child: Text(
+                      _formatRoleLabel(user.role),
+                      style: TextStyle(
+                        color: _getRoleColor(user.role),
+                        fontWeight: FontWeight.w600,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      user.mfaEnabled ? 'MFA: On' : 'MFA: Off',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: user.mfaEnabled ? AppTheme.success : Colors.grey,
+                      ),
+                    ),
+                  ),
+                ],
                 trailing: actionsMenu(user),
               ),
             )

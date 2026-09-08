@@ -85,8 +85,8 @@ class Sidebar extends StatelessWidget {
     ),
     SidebarItem(
       title: 'Admin Users',
-      icon: Icons.manage_accounts_outlined,
-      activeIcon: Icons.manage_accounts,
+      icon: Icons.admin_panel_settings_outlined,
+      activeIcon: Icons.admin_panel_settings,
       route: '/admin-users',
     ),
     SidebarItem(
@@ -218,9 +218,11 @@ class Sidebar extends StatelessWidget {
 
   Widget _buildNavItem(BuildContext context, int index, bool isDark, List<SidebarItem> displayItems) {
     final item = displayItems[index];
-    final isSelected = selectedIndex == index;
-    final title = itemTitles != null && itemTitles!.length > index
-        ? itemTitles![index]
+    final originalIndex = items.indexOf(item);
+    final targetIndex = originalIndex >= 0 ? originalIndex : index;
+    final isSelected = selectedIndex == targetIndex;
+    final title = itemTitles != null && itemTitles!.length > targetIndex
+        ? itemTitles![targetIndex]
         : item.title;
 
     return Padding(
@@ -229,7 +231,7 @@ class Sidebar extends StatelessWidget {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
-          onTap: () => onItemSelected(index),
+          onTap: () => onItemSelected(targetIndex),
           borderRadius: BorderRadius.circular(8),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
