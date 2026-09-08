@@ -618,21 +618,30 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   Widget _buildTable(BuildContext context, PaginatedResponse<User> response, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final params = ref.watch(adminUserListParamsProvider);
+    final currentUser = ref.watch(currentUserProvider);
+    final canManageAdmins = currentUser?.canManageAdmins ?? false;
+    final canAssignRole = currentUser?.canAssignRole ?? false;
+    final canResetPassword = currentUser?.canResetPassword ?? false;
+    final canManageUsers = currentUser?.canManageUsers ?? false;
+    final canDeleteUsers = currentUser?.canDeleteUsers ?? false;
+    final canCustomizeRoles = (currentUser?.canCustomizeRoles ?? false) || (currentUser?.canViewUsers ?? false);
 
     Widget actionsMenu(User user) {
-      return PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert, size: 20),
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: 'view',
-            child: Row(
-              children: [
-                const Icon(Icons.visibility, size: 18),
-                const SizedBox(width: 8),
-                Text(L10n.get('View Details', lang)),
-              ],
-            ),
+      final menuItems = <PopupMenuEntry<String>>[
+        PopupMenuItem(
+          value: 'view',
+          child: Row(
+            children: [
+              const Icon(Icons.visibility, size: 18),
+              const SizedBox(width: 8),
+              Text(L10n.get('View Details', lang)),
+            ],
           ),
+        ),
+      ];
+
+      if (canAssignRole) {
+        menuItems.add(
           const PopupMenuItem(
             value: 'role',
             child: Row(
@@ -643,6 +652,11 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ],
             ),
           ),
+        );
+      }
+
+      if (canResetPassword) {
+        menuItems.add(
           PopupMenuItem(
             value: 'password',
             child: Row(
@@ -653,6 +667,11 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ],
             ),
           ),
+        );
+      }
+
+      if (canManageUsers) {
+        menuItems.add(
           PopupMenuItem(
             value: 'edit',
             child: Row(
@@ -663,6 +682,11 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ],
             ),
           ),
+        );
+      }
+
+      if (canManageUsers) {
+        menuItems.add(
           const PopupMenuItem(
             value: 'revoke',
             child: Row(
@@ -673,6 +697,11 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ],
             ),
           ),
+        );
+      }
+
+      if (canDeleteUsers) {
+        menuItems.add(
           const PopupMenuItem(
             value: 'delete',
             child: Row(
@@ -683,7 +712,12 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               ],
             ),
           ),
-        ],
+        );
+      }
+
+      return PopupMenuButton<String>(
+        icon: const Icon(Icons.more_vert, size: 20),
+        itemBuilder: (context) => menuItems,
         onSelected: (value) {
           if (value == 'view') {
             widget.onUserSelected?.call(user.id);
@@ -712,16 +746,18 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            OutlinedButton.icon(
-              onPressed: () => RolesMatrixDialog.show(context),
-              icon: const Icon(Icons.shield_outlined, size: 18),
-              label: const Text('Roles & Permissions'),
-            ),
-            FilledButton.icon(
-              onPressed: () => _showAddAdminDialog(context, lang),
-              icon: const Icon(Icons.add, size: 18),
-              label: const Text('Add Admin'),
-            ),
+            if (canCustomizeRoles)
+              OutlinedButton.icon(
+                onPressed: () => RolesMatrixDialog.show(context),
+                icon: const Icon(Icons.shield_outlined, size: 18),
+                label: const Text('Roles & Permissions'),
+              ),
+            if (canManageAdmins)
+              FilledButton.icon(
+                onPressed: () => _showAddAdminDialog(context, lang),
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Add Admin'),
+              ),
           ],
         ),
         onRefresh: () => ref.invalidate(adminUserListProvider),

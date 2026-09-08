@@ -24,6 +24,8 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
     final params = ref.watch(clientAppListParamsProvider);
     final settingsState = ref.watch(settingsProvider);
     final lang = settingsState.settings['default_language'] as String? ?? 'en';
+    final currentUser = ref.watch(currentUserProvider);
+    final canManageClients = currentUser?.canManageClients ?? false;
 
     return Column(
       children: [
@@ -69,11 +71,13 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
             ref.read(clientAppListParamsProvider.notifier).state =
                 ClientAppListParams();
           },
-          trailing: ElevatedButton.icon(
-            onPressed: () => _showCreateClientDialog(context, lang),
-            icon: const Icon(Icons.add, size: 18),
-            label: Text(L10n.get('New Client', lang)),
-          ),
+          trailing: canManageClients
+              ? ElevatedButton.icon(
+                  onPressed: () => _showCreateClientDialog(context, lang),
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Text(L10n.get('New Client', lang)),
+                )
+              : null,
         ),
         Expanded(
           child: clientsAsync.when(
@@ -89,9 +93,12 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
   Widget _buildClientsGrid(
       BuildContext context, PaginatedResponse<ClientApp> response, String lang) {
     final params = ref.watch(clientAppListParamsProvider);
+    final currentUser = ref.watch(currentUserProvider);
+    final canManageClients = currentUser?.canManageClients ?? false;
+    final canRotateClientSecret = currentUser?.canRotateClientSecret ?? false;
 
     if (response.data.isEmpty) {
-      return _buildEmptyState(context, lang);
+      return _buildEmptyState(context, lang, canManageClients);
     }
 
     return SingleChildScrollView(
@@ -111,12 +118,73 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                 spacing: 16,
                 runSpacing: 16,
                 children: response.data.map((client) {
-                  final width = (constraints.maxWidth -
-                          (16 * (crossAxisCount - 1))) /
+                  final cardWidth = (constraints.maxWidth -
+                          ((crossAxisCount - 1) * 16)) /
                       crossAxisCount;
+
+                  final menuItems = <PopupMenuEntry<String>>[
+                    PopupMenuItem(
+                      value: 'view',
+                      child: Row(
+                        children: [
+                          const Icon(Icons.visibility, size: 18),
+                          const SizedBox(width: 8),
+                          Text(L10n.get('View Details', lang)),
+                        ],
+                      ),
+                    ),
+                  ];
+
+                  if (canManageClients) {
+                    menuItems.add(
+                      PopupMenuItem(
+                        value: 'edit',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.edit, size: 18),
+                            const SizedBox(width: 8),
+                            Text(L10n.get('Edit', lang)),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (canRotateClientSecret) {
+                    menuItems.add(
+                      PopupMenuItem(
+                        value: 'rotate',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.refresh, size: 18),
+                            const SizedBox(width: 8),
+                            Text(L10n.get('Rotate Secret', lang)),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
+                  if (canManageClients) {
+                    menuItems.add(const PopupMenuDivider());
+                    menuItems.add(
+                      PopupMenuItem(
+                        value: 'delete',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.delete, size: 18, color: AppTheme.error),
+                            const SizedBox(width: 8),
+                            Text(L10n.get('Delete', lang),
+                                style: const TextStyle(color: AppTheme.error)),
+                          ],
+                        ),
+                      ),
+                    );
+                  }
+
                   return SizedBox(
-                    width: width,
-                    child: _buildClientCard(context, client, lang),
+                    width: cardWidth,
+                    child: _buildClientCard(context, client, lang, menuItems),
                   );
                 }).toList(),
               );
@@ -131,7 +199,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
     );
   }
 
-  Widget _buildClientCard(BuildContext context, ClientApp client, String lang) {
+  Widget _buildClientCard(BuildContext context, ClientApp client, String lang, List<PopupMenuEntry<String>> menuItems) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final numberFormat = NumberFormat('#,###');
 
@@ -195,50 +263,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
                   ),
                   PopupMenuButton<String>(
                     icon: const Icon(Icons.more_vert, size: 20),
-                    itemBuilder: (context) => [
-                      PopupMenuItem(
-                        value: 'view',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.visibility, size: 18),
-                            const SizedBox(width: 8),
-                            Text(L10n.get('View Details', lang)),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'edit',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.edit, size: 18),
-                            const SizedBox(width: 8),
-                            Text(L10n.get('Edit', lang)),
-                          ],
-                        ),
-                      ),
-                      PopupMenuItem(
-                        value: 'rotate',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.refresh, size: 18),
-                            const SizedBox(width: 8),
-                            Text(L10n.get('Rotate Secret', lang)),
-                          ],
-                        ),
-                      ),
-                      const PopupMenuDivider(),
-                      PopupMenuItem(
-                        value: 'delete',
-                        child: Row(
-                          children: [
-                            const Icon(Icons.delete, size: 18, color: AppTheme.error),
-                            const SizedBox(width: 8),
-                            Text(L10n.get('Delete', lang),
-                                style: const TextStyle(color: AppTheme.error)),
-                          ],
-                        ),
-                      ),
-                    ],
+                    itemBuilder: (context) => menuItems,
                     onSelected: (value) {
                       if (value == 'view') {
                         _showClientDetail(context, client, lang);
@@ -382,7 +407,7 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
     );
   }
 
-  Widget _buildEmptyState(BuildContext context, String lang) {
+  Widget _buildEmptyState(BuildContext context, String lang, bool canManageClients) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Center(
@@ -403,12 +428,14 @@ class _ClientAppsScreenState extends ConsumerState<ClientAppsScreen> {
               color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
             ),
           ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () => _showCreateClientDialog(context, lang),
-            icon: const Icon(Icons.add),
-            label: Text(L10n.get('New Client', lang)),
-          ),
+          if (canManageClients) ...[
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () => _showCreateClientDialog(context, lang),
+              icon: const Icon(Icons.add),
+              label: Text(L10n.get('New Client', lang)),
+            ),
+          ],
         ],
       ),
     );

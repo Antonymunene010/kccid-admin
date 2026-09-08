@@ -74,21 +74,28 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     ref.watch(timezoneProvider);
     final tzNotifier = ref.read(timezoneProvider.notifier);
     final params = ref.watch(userListParamsProvider);
+    final currentUser = ref.watch(currentUserProvider);
+    final canManageUsers = currentUser?.canManageUsers ?? false;
+    final canResetPassword = currentUser?.canResetPassword ?? false;
+    final canAssignRole = currentUser?.canAssignRole ?? false;
+    final canViewSessions = currentUser?.canViewSessions ?? false;
 
     Widget actionsMenu(User user) {
-      return PopupMenuButton<String>(
-        icon: const Icon(Icons.more_vert, size: 20),
-        itemBuilder: (context) => [
-          PopupMenuItem(
-            value: 'view',
-            child: Row(
-              children: [
-                const Icon(Icons.visibility, size: 18),
-                const SizedBox(width: 8),
-                Text(L10n.get('View Details', lang)),
-              ],
-            ),
+      final items = <PopupMenuEntry<String>>[
+        PopupMenuItem(
+          value: 'view',
+          child: Row(
+            children: [
+              const Icon(Icons.visibility, size: 18),
+              const SizedBox(width: 8),
+              Text(L10n.get('View Details', lang)),
+            ],
           ),
+        ),
+      ];
+
+      if (canManageUsers) {
+        items.add(
           PopupMenuItem(
             value: 'edit',
             child: Row(
@@ -99,6 +106,11 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ],
             ),
           ),
+        );
+      }
+
+      if (canViewSessions) {
+        items.add(
           PopupMenuItem(
             value: 'sessions',
             child: Row(
@@ -109,6 +121,11 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ],
             ),
           ),
+        );
+      }
+
+      if (canResetPassword) {
+        items.add(
           PopupMenuItem(
             value: 'password',
             child: Row(
@@ -119,6 +136,11 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ],
             ),
           ),
+        );
+      }
+
+      if (canAssignRole) {
+        items.add(
           PopupMenuItem(
             value: 'role',
             child: Row(
@@ -129,7 +151,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ],
             ),
           ),
-          const PopupMenuDivider(),
+        );
+      }
+
+      if (canManageUsers) {
+        items.add(const PopupMenuDivider());
+        items.add(
           PopupMenuItem(
             value: user.status == 'suspended' ? 'activate' : 'suspend',
             child: Row(
@@ -157,7 +184,12 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
               ],
             ),
           ),
-        ],
+        );
+      }
+
+      return PopupMenuButton<String>(
+        icon: const Icon(Icons.more_vert, size: 20),
+        itemBuilder: (context) => items,
         onSelected: (value) {
           if (value == 'view') {
             widget.onUserSelected?.call(user.id);

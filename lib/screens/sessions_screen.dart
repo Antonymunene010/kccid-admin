@@ -318,8 +318,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       );
     }
 
+    final currentUser = ref.watch(currentUserProvider);
+    final canRevoke = currentUser?.canRevokeSessions ?? false;
+
     Widget revokeButton(UserSession session, bool isRevokingThis) {
-      if (!session.isActive) return const SizedBox.shrink();
+      if (!canRevoke || !session.isActive) return const SizedBox.shrink();
       return OutlinedButton(
         onPressed: isRevokingThis ? null : () => _revokeSession(session.id),
         style: OutlinedButton.styleFrom(

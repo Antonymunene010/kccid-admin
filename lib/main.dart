@@ -147,6 +147,32 @@ class _AppShellState extends ConsumerState<_AppShell> {
     return L10n.get('User Details', lang);
   }
 
+  bool _isIndexAllowed(int index, AdminUser? user) {
+    if (user == null) return true;
+    switch (index) {
+      case 0:
+        return true;
+      case 1:
+        return user.canViewUsers;
+      case 2:
+        return user.canViewClients;
+      case 3:
+        return user.canViewUsers;
+      case 4:
+        return user.canViewSessions;
+      case 5:
+        return user.canViewSecurity;
+      case 6:
+        return user.canViewAudit;
+      case 7:
+        return user.canManageAdmins;
+      case 8:
+        return user.canManageSettings;
+      default:
+        return true;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authNotifierProvider);
@@ -173,11 +199,16 @@ class _AppShellState extends ConsumerState<_AppShell> {
         settingsState.settings['default_language'] as String? ?? 'en';
     final pageTitles = _pageTitles(languageCode);
 
+    int effectiveIndex = _selectedIndex;
+    if (!_isIndexAllowed(effectiveIndex, currentUser)) {
+      effectiveIndex = 0;
+    }
+
     return DashboardShell(
       title: _selectedUserId != null
           ? _userDetailsTitle(languageCode)
-          : pageTitles[_selectedIndex],
-      selectedIndex: _selectedIndex,
+          : pageTitles[effectiveIndex],
+      selectedIndex: effectiveIndex,
       navigationLabels: pageTitles,
       onNavigate: (index) {
         setState(() {
@@ -190,11 +221,11 @@ class _AppShellState extends ConsumerState<_AppShell> {
       themeMode: widget.themeMode,
       onThemeModeChanged: widget.onThemeModeChanged,
       lang: languageCode,
-      child: _buildCurrentPage(currentUser),
+      child: _buildCurrentPage(currentUser, effectiveIndex),
     );
   }
 
-  Widget _buildCurrentPage(AdminUser? currentUser) {
+  Widget _buildCurrentPage(AdminUser? currentUser, int activeIndex) {
     if (_selectedUserId != null) {
       return UserDetailScreen(
         userId: _selectedUserId!,
@@ -206,7 +237,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
       );
     }
 
-    switch (_selectedIndex) {
+    switch (activeIndex) {
       case 0:
         return DashboardScreen(
           onViewAllActivity: () {
@@ -214,6 +245,9 @@ class _AppShellState extends ConsumerState<_AppShell> {
           },
         );
       case 1:
+        if (currentUser?.canViewUsers != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return UsersScreen(
           onUserSelected: (userId) {
             setState(() {
@@ -222,14 +256,29 @@ class _AppShellState extends ConsumerState<_AppShell> {
           },
         );
       case 2:
+        if (currentUser?.canViewClients != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return const ClientAppsScreen();
       case 3:
+        if (currentUser?.canViewUsers != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return const AuthenticationScreen();
       case 4:
+        if (currentUser?.canViewSessions != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return const SessionsScreen();
       case 5:
+        if (currentUser?.canViewSecurity != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return const SecurityScreen();
       case 6:
+        if (currentUser?.canViewAudit != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return const AuditLogsScreen();
       case 7:
         if (currentUser?.canManageAdmins != true) {
@@ -243,6 +292,9 @@ class _AppShellState extends ConsumerState<_AppShell> {
           },
         );
       case 8:
+        if (currentUser?.canManageSettings != true) {
+          return const Center(child: Text('Access Denied'));
+        }
         return const SettingsScreen();
       default:
         return DashboardScreen(

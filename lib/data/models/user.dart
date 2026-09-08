@@ -12,6 +12,7 @@ class User {
   final DateTime updatedAt;
   final List<AuthIdentity> identities;
   final List<String> roles;
+  final List<String> permissions;
   final List<ConnectedApp> connectedApps;
 
   User({
@@ -28,6 +29,7 @@ class User {
     required this.updatedAt,
     this.identities = const [],
     this.roles = const [],
+    this.permissions = const [],
     this.connectedApps = const [],
   });
 
@@ -58,6 +60,10 @@ class User {
               ?.map((e) => e as String)
               .toList() ??
           (json['role'] != null ? [json['role'] as String] : (json['admin_role'] != null ? [json['admin_role'] as String] : [])),
+      permissions: (json['permissions'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          [],
       connectedApps: (json['connected_apps'] as List<dynamic>?)
               ?.map((e) => ConnectedApp.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -87,6 +93,43 @@ class User {
   String get displayName => name ?? email ?? phone ?? 'Unknown';
 
   String get role => roles.isNotEmpty ? roles.first : '';
+
+  bool hasPermission(String permission) {
+    if (isSuperAdmin) return true;
+    return permissions.contains(permission);
+  }
+
+  bool hasAnyPermission(List<String> perms) {
+    if (isSuperAdmin) return true;
+    return perms.any((p) => permissions.contains(p));
+  }
+
+  bool get isSuperAdmin =>
+      roles.any((r) => r == 'super_admin' || r == 'platform_owner');
+
+  bool get canViewUsers => hasPermission('users:view');
+  bool get canManageUsers => hasPermission('users:manage');
+  bool get canResetPassword => hasPermission('users:reset_password');
+  bool get canAssignRole => hasPermission('users:role');
+  bool get canDeleteUsers => hasPermission('users:delete');
+
+  bool get canViewClients => hasPermission('clients:view');
+  bool get canManageClients => hasPermission('clients:manage');
+  bool get canRotateClientSecret => hasPermission('clients:secret_rotate');
+
+  bool get canViewSessions => hasPermission('sessions:view');
+  bool get canRevokeSessions => hasPermission('sessions:revoke');
+
+  bool get canViewSecurity => hasPermission('security:view');
+  bool get canResolveAlerts => hasPermission('security:resolve_alerts');
+  bool get canBlockIp => hasPermission('security:ip_block');
+
+  bool get canViewAudit => hasPermission('audit:view');
+  bool get canExportAudit => hasPermission('audit:export');
+
+  bool get canCustomizeRoles => hasPermission('roles:customize');
+  bool get canManageSettings => hasPermission('settings:manage');
+  bool get canManageAdmins => canAssignRole || canDeleteUsers || isSuperAdmin;
 
   bool get hasMultipleApps => connectedApps.length > 1;
 

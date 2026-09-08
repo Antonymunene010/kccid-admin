@@ -129,6 +129,9 @@ class SecurityScreen extends ConsumerWidget {
       },
     );
 
+    final currentUser = ref.watch(currentUserProvider);
+    final canResolveAlerts = currentUser?.canResolveAlerts ?? false;
+
     return Card(
       child: Padding(
         padding: EdgeInsets.all(context.isMobile ? 14 : 20),
@@ -151,7 +154,7 @@ class SecurityScreen extends ConsumerWidget {
                   ? _buildEmptyAlerts(isDark, lang)
                   : Column(
                       children: response.data
-                          .map((alert) => _buildAlertItem(context, alert, ref, lang))
+                          .map((alert) => _buildAlertItem(context, alert, ref, lang, canResolveAlerts))
                           .toList(),
                     ),
               loading: () => const Center(
@@ -208,7 +211,7 @@ class SecurityScreen extends ConsumerWidget {
   }
 
   Widget _buildAlertItem(
-      BuildContext context, SecurityAlert alert, WidgetRef ref, String lang) {
+      BuildContext context, SecurityAlert alert, WidgetRef ref, String lang, bool canResolveAlerts) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dateFormat = DateFormat('MMM d, HH:mm');
 
@@ -360,7 +363,7 @@ class SecurityScreen extends ConsumerWidget {
               ),
             ],
           ),
-          if (!alert.resolved) ...[
+          if (!alert.resolved && canResolveAlerts) ...[
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,
@@ -558,6 +561,8 @@ class SecurityScreen extends ConsumerWidget {
   Widget _buildSuspiciousIpsSection(BuildContext context, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ipsAsync = ref.watch(suspiciousIpsProvider);
+    final currentUser = ref.watch(currentUserProvider);
+    final canBlockIp = currentUser?.canBlockIp ?? false;
 
     return Card(
       child: Padding(
@@ -601,7 +606,7 @@ class SecurityScreen extends ConsumerWidget {
                     )
                   : Column(
                       children:
-                          ips.map((ip) => _buildIpItem(context, ip, ref, lang)).toList(),
+                          ips.map((ip) => _buildIpItem(context, ip, ref, lang, canBlockIp)).toList(),
                     ),
               loading: () => const Center(
                 child: Padding(
@@ -625,6 +630,8 @@ class SecurityScreen extends ConsumerWidget {
   Widget _buildBlockedIpsSection(BuildContext context, WidgetRef ref, String lang) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final blockedAsync = ref.watch(blockedIpsProvider);
+    final currentUser = ref.watch(currentUserProvider);
+    final canBlockIp = currentUser?.canBlockIp ?? false;
 
     return Card(
       child: Padding(
@@ -712,14 +719,15 @@ class SecurityScreen extends ConsumerWidget {
                                   ],
                                 ),
                               ),
-                              OutlinedButton(
-                                onPressed: () => _unblockIp(context, ipValue, ref, lang),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppTheme.success,
-                                  side: BorderSide(color: AppTheme.success.withValues(alpha: 0.3)),
+                              if (canBlockIp)
+                                OutlinedButton(
+                                  onPressed: () => _unblockIp(context, ipValue, ref, lang),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppTheme.success,
+                                    side: BorderSide(color: AppTheme.success.withValues(alpha: 0.3)),
+                                  ),
+                                  child: Text(L10n.get('Unblock', lang)),
                                 ),
-                                child: Text(L10n.get('Unblock', lang)),
-                              ),
                             ],
                           ),
                         );
@@ -744,7 +752,7 @@ class SecurityScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIpItem(BuildContext context, Map<String, dynamic> ip, WidgetRef ref, String lang) {
+  Widget _buildIpItem(BuildContext context, Map<String, dynamic> ip, WidgetRef ref, String lang, bool canBlockIp) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
@@ -792,14 +800,15 @@ class SecurityScreen extends ConsumerWidget {
               ],
             ),
           ),
-          OutlinedButton(
-            onPressed: () => _blockIp(context, ip['ip'] as String?, ref, lang),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.error,
-              side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
+          if (canBlockIp)
+            OutlinedButton(
+              onPressed: () => _blockIp(context, ip['ip'] as String?, ref, lang),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.error,
+                side: BorderSide(color: AppTheme.error.withValues(alpha: 0.3)),
+              ),
+              child: Text(L10n.get('Block', lang)),
             ),
-            child: Text(L10n.get('Block', lang)),
-          ),
         ],
       ),
     );

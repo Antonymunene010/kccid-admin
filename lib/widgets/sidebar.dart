@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 import '../config/l10n.dart';
+import '../services/auth_service.dart';
 
 class SidebarItem {
   final String title;
@@ -26,6 +27,7 @@ class Sidebar extends StatelessWidget {
   final bool showCollapseControl;
   final bool fillWidth;
   final bool canManageAdmins;
+  final AdminUser? user;
 
   const Sidebar({
     super.key,
@@ -38,6 +40,7 @@ class Sidebar extends StatelessWidget {
     this.showCollapseControl = true,
     this.fillWidth = false,
     this.canManageAdmins = true,
+    this.user,
   });
 
   static const List<SidebarItem> items = [
@@ -97,9 +100,37 @@ class Sidebar extends StatelessWidget {
     ),
   ];
 
-  List<SidebarItem> get currentItems => canManageAdmins
-      ? items
-      : items.where((i) => i.route != '/admin-users').toList();
+  List<SidebarItem> get currentItems {
+    if (user == null) {
+      return canManageAdmins
+          ? items
+          : items.where((i) => i.route != '/admin-users').toList();
+    }
+    return items.where((item) {
+      switch (item.route) {
+        case '/dashboard':
+          return true;
+        case '/users':
+          return user!.canViewUsers;
+        case '/clients':
+          return user!.canViewClients;
+        case '/authentication':
+          return user!.canViewUsers;
+        case '/sessions':
+          return user!.canViewSessions;
+        case '/security':
+          return user!.canViewSecurity;
+        case '/audit-logs':
+          return user!.canViewAudit;
+        case '/admin-users':
+          return user!.canManageAdmins;
+        case '/settings':
+          return user!.canManageSettings;
+        default:
+          return true;
+      }
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
