@@ -51,7 +51,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                 child: const Icon(Icons.person_add_alt_1, color: AppTheme.primaryBlue, size: 20),
               ),
               const SizedBox(width: 12),
-              const Text('+ Add Admin User'),
+              const Text('Add Admin User'),
             ],
           ),
           content: SizedBox(
@@ -707,10 +707,22 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
       child: DataTableCard(
         title: 'Admin Users',
         subtitle: '${response.total} platform administrators',
-        trailing: FilledButton.icon(
-          onPressed: () => _showAddAdminDialog(context, lang),
-          icon: const Icon(Icons.add, size: 18),
-          label: const Text('+ Add Admin'),
+        trailing: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => RolesMatrixDialog.show(context),
+              icon: const Icon(Icons.shield_outlined, size: 18),
+              label: const Text('Roles & Permissions'),
+            ),
+            FilledButton.icon(
+              onPressed: () => _showAddAdminDialog(context, lang),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Add Admin'),
+            ),
+          ],
         ),
         onRefresh: () => ref.invalidate(adminUserListProvider),
         currentPage: response.page,

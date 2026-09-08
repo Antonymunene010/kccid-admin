@@ -10,3 +10,4 @@ export 'activity_list.dart';
 export '../theme/breakpoints.dart';
 export '../theme/responsive.dart';
 export 'desktop_experience_banner.dart';
+export 'roles_matrix_dialog.dart';

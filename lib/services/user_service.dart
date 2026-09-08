@@ -181,4 +181,20 @@ class UserService {
     final response = await _apiClient.delete('/kccid/v1/admin/users/$userId');
     return response['message'] as String? ?? 'Admin user deleted successfully.';
   }
+
+  // ========== Roles & Permissions Matrix ==========
+  Future<Map<String, dynamic>> getRolesMatrix() async {
+    return await _apiClient.get('/kccid/v1/admin/roles/matrix');
+  }
+
+  Future<void> updateRolePermissions(String role, List<String> permissions) async {
+    await _apiClient.put(
+      '/kccid/v1/admin/roles/$role/permissions',
+      body: {'permissions': permissions},
+    );
+  }
+
+  Future<void> resetRolePermissions(String role) async {
+    await _apiClient.post('/kccid/v1/admin/roles/$role/reset');
+  }
 }
