@@ -35,6 +35,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     String selectedRole = 'platform_admin';
     bool obscurePassword = true;
     bool isSaving = false;
+    final isSuper = ref.read(currentUserProvider)?.isSuperAdmin ?? false;
 
     showDialog(
       context: context,
@@ -100,15 +101,17 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                         labelText: 'Admin Role *',
                         prefixIcon: Icon(Icons.security),
                       ),
-                      items: const [
-                        DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
-                        DropdownMenuItem(value: 'platform_admin', child: Text('Platform Administrator')),
-                        DropdownMenuItem(value: 'identity_ops', child: Text('Identity Operations')),
-                        DropdownMenuItem(value: 'security_admin', child: Text('Security Administrator')),
-                        DropdownMenuItem(value: 'app_manager', child: Text('Application Manager')),
-                        DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
-                        DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                        DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                      items: [
+                        if (isSuper) ...[
+                          const DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                          const DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                        ],
+                        const DropdownMenuItem(value: 'platform_admin', child: Text('Platform Administrator')),
+                        const DropdownMenuItem(value: 'identity_ops', child: Text('Identity Operations')),
+                        const DropdownMenuItem(value: 'security_admin', child: Text('Security Administrator')),
+                        const DropdownMenuItem(value: 'app_manager', child: Text('Application Manager')),
+                        const DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                        const DropdownMenuItem(value: 'admin', child: Text('Admin')),
                       ],
                       onChanged: (val) {
                         if (val != null) setDialogState(() => selectedRole = val);
@@ -194,6 +197,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
   void _showAssignRoleDialog(BuildContext context, User user, String lang) {
     String selectedRole = user.role.isNotEmpty && user.role != 'user' ? user.role : 'platform_admin';
     bool isSaving = false;
+    final isSuper = ref.read(currentUserProvider)?.isSuperAdmin ?? false;
 
     showDialog(
       context: context,
@@ -214,15 +218,17 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                     labelText: L10n.get('Role', lang),
                     prefixIcon: const Icon(Icons.admin_panel_settings),
                   ),
-                  items: const [
-                    DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
-                    DropdownMenuItem(value: 'platform_admin', child: Text('Platform Administrator')),
-                    DropdownMenuItem(value: 'identity_ops', child: Text('Identity Operations')),
-                    DropdownMenuItem(value: 'security_admin', child: Text('Security Administrator')),
-                    DropdownMenuItem(value: 'app_manager', child: Text('Application Manager')),
-                    DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
-                    DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
-                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                  items: [
+                    if (isSuper) ...[
+                      const DropdownMenuItem(value: 'platform_owner', child: Text('Platform Owner')),
+                      const DropdownMenuItem(value: 'super_admin', child: Text('Super Admin')),
+                    ],
+                    const DropdownMenuItem(value: 'platform_admin', child: Text('Platform Administrator')),
+                    const DropdownMenuItem(value: 'identity_ops', child: Text('Identity Operations')),
+                    const DropdownMenuItem(value: 'security_admin', child: Text('Security Administrator')),
+                    const DropdownMenuItem(value: 'app_manager', child: Text('Application Manager')),
+                    const DropdownMenuItem(value: 'auditor', child: Text('Auditor')),
+                    const DropdownMenuItem(value: 'admin', child: Text('Admin')),
                   ],
                   onChanged: (val) {
                     if (val != null) setDialogState(() => selectedRole = val);
