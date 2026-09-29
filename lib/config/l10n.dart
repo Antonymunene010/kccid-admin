@@ -4,7 +4,10 @@ class L10n {
       // Sidebar & General
       'Dashboard': 'Dashboard',
       'Users': 'Users',
-      'Admin Users': 'Admin Users',
+      'Admin Users': 'Access Control',
+      'Access Control': 'Access Control',
+      'Add Admin': 'Create User',
+      'Create Admin': 'Create User',
       'Client Apps': 'Client Apps',
       'Authentication': 'Authentication',
       'Sessions': 'Sessions',
@@ -289,7 +292,10 @@ class L10n {
       // Sidebar & General
       'Dashboard': '仪表盘',
       'Users': '用户',
-      'Admin Users': '管理员用户',
+      'Admin Users': '访问控制',
+      'Access Control': '访问控制',
+      'Add Admin': '创建用户',
+      'Create Admin': '创建用户',
       'Client Apps': '客户端应用',
       'Authentication': '认证',
       'Sessions': '会话',

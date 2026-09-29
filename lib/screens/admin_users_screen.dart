@@ -52,7 +52,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                 child: const Icon(Icons.person_add_alt_1, color: AppTheme.primaryBlue, size: 20),
               ),
               const SizedBox(width: 12),
-              const Text('Add Admin User'),
+              const Text('Create User'),
             ],
           ),
           content: SizedBox(
@@ -186,7 +186,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
                     },
               child: isSaving
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Create Admin'),
+                  : const Text('Create User'),
             ),
           ],
         ),
@@ -487,7 +487,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Admin User'),
+        title: const Text('Delete User'),
         content: Text('Are you sure you want to delete ${user.displayName}? This action cannot be undone.'),
         actions: [
           TextButton(
@@ -745,7 +745,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
     return SingleChildScrollView(
       padding: context.pagePadding,
       child: DataTableCard(
-        title: 'Admin Users',
+        title: 'Access Control',
         subtitle: '${response.total} platform administrators',
         trailing: Wrap(
           spacing: 8,
@@ -762,7 +762,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
               FilledButton.icon(
                 onPressed: () => _showAddAdminDialog(context, lang),
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add Admin'),
+                label: const Text('Create User'),
               ),
           ],
         ),

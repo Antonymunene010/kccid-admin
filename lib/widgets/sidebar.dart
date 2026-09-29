@@ -87,7 +87,7 @@ class Sidebar extends StatelessWidget {
       route: '/audit-logs',
     ),
     SidebarItem(
-      title: 'Admin Users',
+      title: 'Access Control',
       icon: Icons.admin_panel_settings_outlined,
       activeIcon: Icons.admin_panel_settings,
       route: '/admin-users',

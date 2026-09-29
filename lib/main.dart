@@ -138,7 +138,7 @@ class _AppShellState extends ConsumerState<_AppShell> {
       L10n.get('Sessions', lang),
       L10n.get('Security', lang),
       L10n.get('Audit Logs', lang),
-      L10n.get('Admin Users', lang),
+      L10n.get('Access Control', lang),
       L10n.get('Settings', lang),
     ];
   }
