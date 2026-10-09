@@ -36,7 +36,7 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
     return Column(
       children: [
         SearchFilterBar(
-          searchHint: L10n.get('Search users by email, name, or ID...', lang),
+          searchHint: L10n.get('Search users by email, handle, name, or ID...', lang),
           onSearchChanged: (value) {
             ref.read(userListParamsProvider.notifier).state =
                 params.copyWith(search: value, page: 1);
@@ -226,7 +226,9 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
             .map(
               (user) => MobileTableRow(
                 title: user.displayName,
-                subtitle: user.email,
+                subtitle: user.preferredUsername != null && user.preferredUsername!.isNotEmpty
+                    ? '@${user.preferredUsername} • ${user.email ?? user.phone ?? ''}'
+                    : (user.email ?? user.phone ?? ''),
                 leading: CircleAvatar(
                   radius: 18,
                   backgroundColor:
@@ -294,14 +296,39 @@ class _UsersScreenState extends ConsumerState<UsersScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            user.displayName,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w500,
-                              color: isDark
-                                  ? AppTheme.darkTextPrimary
-                                  : AppTheme.textPrimary,
-                            ),
+                          Row(
+                            children: [
+                              Text(
+                                user.displayName,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w500,
+                                  color: isDark
+                                      ? AppTheme.darkTextPrimary
+                                      : AppTheme.textPrimary,
+                                ),
+                              ),
+                              if (user.preferredUsername != null &&
+                                  user.preferredUsername!.isNotEmpty) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primaryBlue
+                                        .withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    '@${user.preferredUsername}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppTheme.primaryBlue,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           if (user.email != null)
                             Text(

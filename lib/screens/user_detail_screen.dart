@@ -185,6 +185,14 @@ class UserDetailScreen extends ConsumerWidget {
                 verified: user.phoneVerified),
             _buildInfoRow(L10n.get('Name', lang), user.name ?? L10n.get('Not set', lang), isDark, lang),
             _buildInfoRow(
+              L10n.get('Handle', lang),
+              user.preferredUsername != null && user.preferredUsername!.isNotEmpty
+                  ? '@${user.preferredUsername}'
+                  : L10n.get('Not set', lang),
+              isDark,
+              lang,
+            ),
+            _buildInfoRow(
               L10n.get('Two-Factor Authentication', lang),
               '',
               isDark,

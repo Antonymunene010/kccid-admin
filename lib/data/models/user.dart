@@ -3,6 +3,7 @@ class User {
   final String? email;
   final String? phone;
   final String? name;
+  final String? preferredUsername;
   final String status;
   final bool emailVerified;
   final bool phoneVerified;
@@ -20,6 +21,7 @@ class User {
     this.email,
     this.phone,
     this.name,
+    this.preferredUsername,
     required this.status,
     required this.emailVerified,
     required this.phoneVerified,
@@ -39,6 +41,7 @@ class User {
       email: json['email'] as String?,
       phone: json['phone'] as String?,
       name: (json['display_name'] ?? json['name']) as String?,
+      preferredUsername: (json['preferred_username'] ?? json['handle']) as String?,
       status: json['status'] as String? ?? 'active',
       emailVerified: json['email_verified'] as bool? ?? false,
       phoneVerified: json['phone_verified'] as bool? ?? false,
@@ -77,6 +80,7 @@ class User {
       'email': email,
       'phone': phone,
       'name': name,
+      'preferred_username': preferredUsername,
       'status': status,
       'email_verified': emailVerified,
       'phone_verified': phoneVerified,
@@ -91,6 +95,8 @@ class User {
   }
 
   String get displayName => name ?? email ?? phone ?? 'Unknown';
+
+  String? get handle => preferredUsername;
 
   String get role => roles.isNotEmpty ? roles.first : '';
 
