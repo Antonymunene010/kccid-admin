@@ -1,1 +1,1 @@
-{"app_name":"kccid_dashboard","version":"1.0.0","build_number":"1","package_name":"kccid_dashboard"}
+{"service": "kccid-admin", "application": "kccid-admin", "version": "1.0.0", "environment": "uat", "git_commit": "73d37e6", "commit": "73d37e6", "deployment_timestamp": "2026-11-15T06:00:00Z"}
